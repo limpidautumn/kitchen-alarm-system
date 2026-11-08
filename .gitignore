@@ -1,3 +1,5 @@
+# --- C/C++ ---
+
 # Prerequisites
 *.d
 
@@ -66,3 +68,9 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# --- STM32CubeIDE Project ---
+
+build
+mx.scratch
+!.settings
