@@ -12,10 +12,14 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
+# C++ Support
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Define the build type
 if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE "Debug")
+  set(CMAKE_BUILD_TYPE "Debug")
 endif()
 
 # Set the project name
@@ -28,41 +32,74 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 project(${CMAKE_PROJECT_NAME})
 message("Build type: " ${CMAKE_BUILD_TYPE})
 
-# Enable CMake support for ASM and C languages
-enable_language(C ASM)
+# Enable CMake support for ASM, C and C++ languages
+enable_language(C ASM CXX)
 
 # Create an executable object type
 add_executable(${CMAKE_PROJECT_NAME})
 
+# Compile options
+add_compile_options(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE
+  -Wall
+  -Wextra
+  -pedantic-errors
+  -Werror
+)
+
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+include(FetchContent)
+
+# etl
+FetchContent_Declare(
+  etl
+  GIT_REPOSITORY https://github.com/ETLCPP/etl.git
+  GIT_TAG 20.49.0
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(etl)
+
+# u8g2
+FetchContent_Declare(
+  u8g2
+  GIT_REPOSITORY https://github.com/olikraus/u8g2.git
+  GIT_TAG 2.37.1
+  GIT_SHALLOW TRUE
+)
+FetchContent_MakeAvailable(u8g2)
+
+# Enable u8x8->user_ptr for OOP in C++
+target_compile_definitions(u8g2 PUBLIC U8X8_WITH_USER_PTR)
+
 # Link directories setup
-target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined library search paths
+target_link_directories(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE
+  # Add user defined library search paths
 )
 
 # Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
-)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp)
 
 # Add include paths
-target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
+target_include_directories(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE
+  # Add user defined include paths
 )
 
 # Add project symbols (macros)
-target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined symbols
+target_compile_definitions(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE
+  # Add user defined symbols
 )
 
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
 # Add linked libraries
-target_link_libraries(${CMAKE_PROJECT_NAME}
-    stm32cubemx
-
-    # Add user defined libraries
-)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE stm32cubemx etl::etl u8g2)
