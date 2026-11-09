@@ -41,11 +41,7 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Compile options
 target_compile_options(
   ${CMAKE_PROJECT_NAME}
-  PRIVATE
-  -Wall
-  -Wextra
-  -pedantic-errors
-  -Werror
+  PRIVATE -Wall -Wextra -pedantic-errors -Werror
 )
 
 # Add STM32CubeMX generated sources
@@ -82,7 +78,7 @@ target_link_directories(
 )
 
 # Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp Core/Src/tim.cpp)
 
 # Add include paths
 target_include_directories(
