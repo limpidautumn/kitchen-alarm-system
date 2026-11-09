@@ -39,7 +39,7 @@ enable_language(C ASM CXX)
 add_executable(${CMAKE_PROJECT_NAME})
 
 # Compile options
-add_compile_options(
+target_compile_options(
   ${CMAKE_PROJECT_NAME}
   PRIVATE
   -Wall
@@ -101,5 +101,5 @@ target_compile_definitions(
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
 
-# Add linked libraries
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE stm32cubemx etl::etl u8g2)
+# Add linked libraries. Plain signature on purpose.
+target_link_libraries(${CMAKE_PROJECT_NAME} stm32cubemx etl::etl u8g2)

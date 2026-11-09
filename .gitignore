@@ -74,3 +74,13 @@ Testing/
 build
 mx.scratch
 !.settings
+
+# --- kitchen-alarm-system ---
+
+# CMake
+CMakeUserPresets.json
+
+# VSCode Extension: CMake Tools
+# The files below are generated automatically, and we do not wish to track them.
+.vscode/c_cpp_properties.json
+.clangd
