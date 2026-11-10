@@ -47,6 +47,14 @@ target_compile_options(
   PRIVATE -Wall -Wextra -pedantic-errors -Werror
 )
 
+# Compile definitions
+target_compile_definitions(
+  ${CMAKE_PROJECT_NAME}
+  PRIVATE
+    # ETL runtime checks + verbose diagnostics.
+    "$<$<CONFIG:Debug>:ETL_LOG_ERRORS;ETL_CHECK_PUSH_POP;ETL_CHECK_INDEX_OPERATOR;ETL_CHECK_EXTRA;ETL_DEBUG>"
+)
+
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 

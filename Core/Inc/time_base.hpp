@@ -26,6 +26,8 @@ class TimeBase {
     if (HAL_TIM_Base_Start_IT(htim_) != HAL_OK) Error::Fatal();
   }
 
+  // Returns the current 32-bit microsecond timestamp.
+  // Interrupts are disabled during the read; cache the value when appropriate.
   [[nodiscard]] uint32_t Now() noexcept {
     const InterruptGuard guard;
 
@@ -46,12 +48,16 @@ class TimeBase {
     if (htim == htim_) HandleUpdate();
   }
 
+  uint32_t Deadline(uint32_t delay_us) noexcept {
+    return Tick::Deadline(Now(), delay_us);
+  }
+
   bool HasReached(uint32_t reference_us) noexcept {
-    return SerialTick<uint32_t>::HasReached(Now(), reference_us);
+    return Tick::HasReached(Now(), reference_us);
   }
 
   void Delay(const uint32_t delay_us) noexcept {
-    const uint32_t deadline = SerialTick<uint32_t>::Deadline(Now(), delay_us);
+    const uint32_t deadline = Deadline(delay_us);
     while (!HasReached(deadline)) continue;
   }
 
