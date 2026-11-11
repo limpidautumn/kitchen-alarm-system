@@ -26,7 +26,7 @@ class WeakPushPull {
  private:
   static constexpr uint32_t kShift = []() {
     uint32_t shift = 0;
-    for (uint32_t pin = kPin; pin > 1; pin >>= 1) ++shift;
+    for (uint32_t pin = kPin; pin > 1; pin >>= 1) shift += 2;
     return shift;
   }();
   static constexpr uint32_t kMask = 3u << kShift;
