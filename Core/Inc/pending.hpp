@@ -1,8 +1,6 @@
 #ifndef APP_PENDING_HPP
 #define APP_PENDING_HPP
 
-#include <etl/private/delegate_cpp11.h>
-
 #include <cstddef>
 #include <cstdint>
 
@@ -11,6 +9,8 @@
 #include "etl/delegate.h"
 #include "interrupt_guard.hpp"
 #include "serial_tick.hpp"
+#include "stm32f0xx_hal.h"
+#include "time_base.hpp"
 
 namespace app {
 
@@ -117,7 +117,7 @@ class Pending<nullptr, kMaxPending> {
   void Remove(const Callback& callback) {
     const InterruptGuard guard;
     for (size_t i = top_; i-- > 0;) {
-      if (tasks_[i] == callback) tasks_[i] = tasks_[--top];
+      if (tasks_[i] == callback) tasks_[i] = tasks_[--top_];
     }
   }
 
@@ -128,7 +128,7 @@ class Pending<nullptr, kMaxPending> {
       {
         const InterruptGuard guard;
         if (top_ == 0) return;
-        callback = tasks_[--top];
+        callback = tasks_[--top_];
       }
       callback.call_if();
     }
@@ -138,6 +138,15 @@ class Pending<nullptr, kMaxPending> {
   etl::array<Callback, kMaxPending> tasks_;
   size_t top_ = 0;
 };
+
+// Long delays with 1 ms resolution (at most 596.5 h).
+inline Pending<HAL_GetTick, 8> pending_ms;
+
+// Short, precise delays with 1 us resolution (at most 32.7 ms).
+inline Pending<TimeBase16::Now, 8> pending_us;
+
+// No delay; Run() drains all queued callbacks (LIFO).
+inline Pending<nullptr, 2> pending_asap;
 
 }  // namespace app
 

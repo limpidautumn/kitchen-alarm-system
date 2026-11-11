@@ -52,11 +52,11 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(ALARM_TRIG_GPIO_Port, ALARM_TRIG_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pin : KEY_1_Pin */
-  GPIO_InitStruct.Pin = KEY_1_Pin;
+  /*Configure GPIO pins : KEY_1_Pin KEY_2_Pin */
+  GPIO_InitStruct.Pin = KEY_1_Pin|KEY_2_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(KEY_1_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pins : SENSOR_SMOKE_IN_Pin SENSOR_WATER_IN_Pin */
   GPIO_InitStruct.Pin = SENSOR_SMOKE_IN_Pin|SENSOR_WATER_IN_Pin;
@@ -71,17 +71,21 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(ALARM_TRIG_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : KEY_2_Pin */
-  GPIO_InitStruct.Pin = KEY_2_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(KEY_2_GPIO_Port, &GPIO_InitStruct);
-
   /*Configure GPIO pin : LED_1_Pin */
   GPIO_InitStruct.Pin = LED_1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(LED_1_GPIO_Port, &GPIO_InitStruct);
+
+  /* EXTI interrupt init*/
+  HAL_NVIC_SetPriority(EXTI0_1_IRQn, 3, 0);
+  HAL_NVIC_EnableIRQ(EXTI0_1_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI2_3_IRQn, 3, 0);
+  HAL_NVIC_EnableIRQ(EXTI2_3_IRQn);
+
+  HAL_NVIC_SetPriority(EXTI4_15_IRQn, 3, 0);
+  HAL_NVIC_EnableIRQ(EXTI4_15_IRQn);
 
 }
 

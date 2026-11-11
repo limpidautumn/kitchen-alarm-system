@@ -15,7 +15,7 @@ class WeakPushPull {
  public:
   static_assert(kPin != 0 && (kPin & (kPin - 1)) == 0,
                 "kPin must be a single GPIO_PIN_x mask");
-  static_assert(kPin <= (1u << 15), "kPin must be a port pin");
+  static_assert(kPin <= GPIO_PIN_15, "kPin must be a port pin");
 
   // Emits the requested weak logic level on the pin.
   // `high`: true selects the weak pull-up, false the weak pull-down.
