@@ -106,7 +106,7 @@ target_link_directories(
 )
 
 # Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp Core/Src/tim.cpp)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp)
 
 # Add include paths
 target_include_directories(

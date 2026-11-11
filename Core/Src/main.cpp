@@ -11,16 +11,26 @@
 
 namespace app {
 
+// Long delays with 1 ms resolution (at most 596.5 h).
+Pending<HAL_GetTick, 8> pending_ms;
+
+// Short, precise delays with 1 us resolution (at most 32.7 ms).
+Pending<TimeBase16::Now, 8> pending_us;
+
+// No delay; Run() drains all queued callbacks (LIFO).
+Pending<nullptr, 2> pending_asap;
+
 static void Setup() {
   iwdg::Setup();
   Error::Setup();
-  time_base.Setup();
+  TimeBase16::Setup();
   // ...
 }
 
 static void Loop() {
   iwdg::Refresh();
-  pending.Run();
+  pending_ms.Run();
+  pending_us.Run();
   // ...
 }
 

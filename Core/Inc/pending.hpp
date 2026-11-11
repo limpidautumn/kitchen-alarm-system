@@ -1,6 +1,8 @@
 #ifndef APP_PENDING_HPP
 #define APP_PENDING_HPP
 
+#include <etl/private/delegate_cpp11.h>
+
 #include <cstddef>
 #include <cstdint>
 
@@ -9,45 +11,40 @@
 #include "etl/delegate.h"
 #include "interrupt_guard.hpp"
 #include "serial_tick.hpp"
-#include "time_base.hpp"
 
 namespace app {
 
 // A fixed-capacity queue of delayed callbacks.
 //
-// `Push` and `Remove` may be called from interrupt context or `app::Loop`;
-// `Run` is `app::Loop` only. Shared state is protected by `InterruptGuard`;
-// callbacks always run with interrupts enabled.
+// `kNow` is the time base: any callable returning an unsigned tick, for example
+// `HAL_GetTick` (1 ms, 32-bit) or `TimeBase16::Now` (1 us, 16-bit). `TickType`
+// and the delay unit follow its return type.
 //
-// Delays must be less than 0x80000000 microseconds (about 35.8 minutes), and
-// `Run` must be called at least that often.
-template <size_t kMaxPending>
+// `Push*` and `Remove` may be called from interrupt context or `app::Loop`;
+// `Run` is `app::Loop` only. The shared indices are protected by
+// `InterruptGuard`; callbacks always run with interrupts enabled.
+//
+// A delay must be less than half the tick period, and `Run` must be called at
+// least that often.
+template <auto kNow, size_t kMaxPending>
 class Pending {
  public:
   using Callback = etl::delegate<void()>;
+  using TickType = decltype(kNow());
 
-  struct Task {
-    Callback callback;
-    uint32_t deadline;
-  };
-
-  // Advisory only: an interrupt may fill the queue after this check.
-  [[nodiscard]] bool Full() const noexcept {
-    const InterruptGuard guard;
-    return top_left_ == top_right_;
+  // `delay` is in ticks of `kNow`.
+  // May be called from interrupt context or `app::Loop`.
+  void PushWithDelay(const Callback& callback, const TickType& delay) {
+    PushWithExecTime(callback, SerialTick<TickType>::Deadline(kNow(), delay));
   }
 
+  // `deadline` is an absolute tick of `kNow`.
   // May be called from interrupt context or `app::Loop`.
-  void PushWithDelay(const Callback& callback, uint32_t delay_us) {
-    PushWithExecTime(callback, time_base.Deadline(delay_us));
-  }
-
-  // May be called from interrupt context or `app::Loop`.
-  void PushWithExecTime(const Callback& callback, uint32_t deadline_us) {
+  void PushWithExecTime(const Callback& callback, const TickType& deadline) {
     const InterruptGuard guard;
     if (top_left_ == top_right_) Error::Fatal();
     tasks_[top_left_].callback = callback;
-    tasks_[top_left_].deadline = deadline_us;
+    tasks_[top_left_].deadline = deadline;
     ++top_left_;
   }
 
@@ -55,39 +52,39 @@ class Pending {
   void Remove(const Callback& callback) {
     const InterruptGuard guard;
 
-    for (size_t i = top_left_ - 1; ~i; --i) {
-      if (tasks_[i].callback != callback) continue;
-      tasks_[i] = tasks_[--top_left_];
+    for (size_t i = top_left_; i-- > 0;) {
+      if (tasks_[i].callback == callback) tasks_[i] = tasks_[--top_left_];
     }
 
     for (size_t i = top_right_; i < kMaxPending; ++i) {
-      if (tasks_[i].callback != callback) continue;
-      tasks_[i] = tasks_[top_right_++];
+      if (tasks_[i].callback == callback) tasks_[i] = tasks_[top_right_++];
     }
   }
 
   // `app::Loop` only.
   void Run() {
+    const TickType now = kNow();
     {
-      const uint32_t now = time_base.Now();
       const InterruptGuard guard;
-
       for (size_t i = 0; i < top_left_;) {
-        if (!Tick::HasReached(now, tasks_[i].deadline)) {
+        if (!SerialTick<TickType>::HasReached(now, tasks_[i].deadline)) {
           ++i;
           continue;
         }
-
-        Task task = tasks_[i];
+        const Callback callback = tasks_[i].callback;
         tasks_[i] = tasks_[--top_left_];
-        tasks_[--top_right_] = task;
+        tasks_[--top_right_].callback = callback;
       }
     }
-
     for (Callback callback; Pop(callback);) callback.call_if();
   }
 
  private:
+  struct Task {
+    Callback callback;
+    TickType deadline;
+  };
+
   bool Pop(Callback& callback) noexcept {
     const InterruptGuard guard;
     if (top_right_ == kMaxPending) return false;
@@ -100,6 +97,46 @@ class Pending {
   etl::array<Task, kMaxPending> tasks_;
   size_t top_left_ = 0;
   size_t top_right_ = kMaxPending;
+};
+
+// Degenerate form: `kNow == nullptr`. No clock, no deadline. `Push` enqueues a
+// callback and `Run` drains the queue, executing every callback.
+template <size_t kMaxPending>
+class Pending<nullptr, kMaxPending> {
+ public:
+  using Callback = etl::delegate<void()>;
+
+  // May be called from interrupt context or `app::Loop`.
+  void Push(const Callback& callback) {
+    const InterruptGuard guard;
+    if (top_ == kMaxPending) Error::Fatal();
+    tasks_[top_++] = callback;
+  }
+
+  // May be called from interrupt context or `app::Loop`.
+  void Remove(const Callback& callback) {
+    const InterruptGuard guard;
+    for (size_t i = top_; i-- > 0;) {
+      if (tasks_[i] == callback) tasks_[i] = tasks_[--top];
+    }
+  }
+
+  // `app::Loop` only.
+  void Run() {
+    Callback callback;
+    while (true) {
+      {
+        const InterruptGuard guard;
+        if (top_ == 0) return;
+        callback = tasks_[--top];
+      }
+      callback.call_if();
+    }
+  }
+
+ private:
+  etl::array<Callback, kMaxPending> tasks_;
+  size_t top_ = 0;
 };
 
 }  // namespace app

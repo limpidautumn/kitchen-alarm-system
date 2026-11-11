@@ -39,8 +39,6 @@ class SerialTick {
   }
 };
 
-using Tick = SerialTick<uint32_t>;
-
 }  // namespace app
 
 #endif
