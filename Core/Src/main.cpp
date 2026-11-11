@@ -22,3 +22,4 @@ static void Loop() {
 void AppSetup() { app::Setup(); }
 
 void AppLoop() { app::Loop(); }
+

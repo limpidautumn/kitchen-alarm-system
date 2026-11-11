@@ -30,7 +30,24 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 
 # Core project settings
 project(${CMAKE_PROJECT_NAME})
-message("Build type: " ${CMAKE_BUILD_TYPE})
+
+# Compiler guard
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  message(
+    FATAL_ERROR
+    "Unsupported compiler ${CMAKE_CXX_COMPILER_ID}."
+    "Only GCC and Clang are allowed."
+  )
+endif()
+
+# Report build type
+message(STATUS "Build type: " ${CMAKE_BUILD_TYPE})
+
+# Report the active compiler
+message(
+  STATUS
+  "Compiler: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
+)
 
 # Enable CMake support for ASM, C and C++ languages
 enable_language(C ASM CXX)
