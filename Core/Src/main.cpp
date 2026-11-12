@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "error.hpp"
+#include "input.hpp"
 #include "iwdg.hpp"
 #include "pending.hpp"
 #include "stm32f0xx_hal.h"

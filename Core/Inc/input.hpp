@@ -123,61 +123,65 @@ struct EncoderConfig {
 // methods for position, configuration, and callbacks.
 //
 // All operations must be called only from the main-loop context (app::Loop),
-// except ReadPosition(), which is read-only and may be called from any context.
+// except GetPosition(), which is read-only and may be called from any context.
+//
+// Before using GetPosition() or the callback, call SetConfig(config, position)
+// once. SetPosition() can then update it.
 template <uintptr_t kTimerBase>
 class IncrementalEncoderInput {
  public:
   using Callback = etl::delegate<void(uint16_t)>;
 
-  IncrementalEncoderInput = delete;
+  IncrementalEncoderInput() = delete;
 
-  // Main loop only. Starts the timer.
+  // Main loop only. Starts the timer and latches CNT.
   // Contract: the timer is fully initialized by CubeMX.
-  static void Setup() noexcept { Timer()->CR1 |= TIM_CR1_CEN; }
+  static void Setup() noexcept {
+    Timer()->CR1 |= TIM_CR1_CEN;
+    last_count_ = RawRead();
+  }
+
+  // Main loop only. Sets the configuration and absolute position. Requires
+  // config.count_limit != 0 and position < config.count_limit; asserts
+  // otherwise. Invokes the callback immediately if the position changes.
+  static void SetConfig(const EncoderConfig& config,
+                        uint16_t position) noexcept {
+    assert(config.count_limit != 0);
+    config_ = config;
+    SetPosition(position);
+  }
 
   // Main loop only. Sets the position-change callback.
   static void SetCallback(const Callback& callback) noexcept {
     callback_ = callback;
   }
 
-  // Main loop only. Sets the absolute position; notifies on change.
+  // Main loop only. Sets the absolute position. Requires
+  // position < config_.count_limit; asserts otherwise. Notifies on change.
   static void SetPosition(uint16_t position) noexcept {
-    HandleOverflow(position, config_.overflow_method);
-    if (position_ == position) return;
-    position_ = position;
-    callback_.call_if();
-  }
-
-  // Main loop only. Updates the configuration and reapplies it to the current
-  // position. If this changes the position, the callback is invoked.
-  static void SetConfig(const EncoderConfig& config) noexcept {
-    config_ = config;
-    SetPosition(position_);
-  }
-
-  // Main loop only. Updates configuration and position together, avoiding an
-  // intermediate callback invocation.
-  static void SetConfigAndPosition(const EncoderConfig& config,
-                                   uint16_t position) noexcept {
-    config_ = config;
-    SetPosition(position);
+    assert(position < config_.count_limit);
+    Commit(position);
   }
 
   // Returns the current absolute position. Read-only; may be called from any
-  // context.
-  [[nodiscard]] static uint16_t ReadPosition() noexcept { return position_; }
+  // context. Valid only after SetConfig().
+  [[nodiscard]] static uint16_t GetPosition() noexcept { return position_; }
 
   // Main loop only. Samples the timer and updates the absolute position.
   static void Poll() noexcept {
     const uint16_t count = RawRead();
-    const uint16_t position = count - last_count_ + position_;
+    uint16_t position = count - last_count_ + position_;
     last_count_ = count;
-    SetPosition(position);
+    HandleOverflow(position);
+    Commit(position);
   }
 
  private:
-  static constexpr uint16_t kHalf =
-      uint16_t{1} << (etl::integral_limits<uint16_t>::bits - 1);
+  static void Commit(uint16_t position) noexcept {
+    if (position_ == position) return;
+    position_ = position;
+    callback_.call_if(position);
+  }
 
   [[nodiscard]] static TIM_TypeDef* Timer() noexcept {
     return reinterpret_cast<TIM_TypeDef*>(kTimerBase);
@@ -185,30 +189,38 @@ class IncrementalEncoderInput {
 
   [[nodiscard]] static uint16_t RawRead() noexcept { return Timer()->CNT; }
 
-  static void HandleOverflow(uint16_t& x, EncoderConfig method) {
+  // Uses a boundary to distinguish direction.
+  // Assumes |delta| < 32768 - count_limit / 2.
+  static void HandleOverflow(uint16_t& x) {
+    constexpr uint16_t kHalf = 1 << (etl::integral_limits<uint16_t>::bits - 1);
+
     if (x < config_.count_limit) return;  // No overflow occurred.
 
     // [count_limit, boundary): Overflow in the positive direction.
     // [boundary, UINT16_MAX): Overflow in the negative direction.
-    const uint16_t boundary = kHalf + config_.count_limit >> 1;
+    const uint16_t boundary = kHalf + (config_.count_limit >> 1);
 
-    if (method == EncoderOverflowMethod::kWrap) {
-      if (x < boundary) {
-        x -= config_.count_limit;
-      } else {
-        x += config_.count_limit;
-      }
-      if (x < config_.count_limit) return;
-      [&]() [[gnu::noinline]] {
+    switch (config_.overflow_method) {
+      case EncoderOverflowMethod::kWrap:
         if (x < boundary) {
-          x = static_cast<uint16_t>(x % config_.count_limit);
+          x -= config_.count_limit;
         } else {
-          const uint16_t rem = static_cast<uint16_t>(-x) % config_.count_limit;
-          x = static_cast<uint16_t>(rem ? config_.count_limit - rem : 0);
+          x += config_.count_limit;
         }
-      }();
-    } else if (method == EncoderOverflowMethod::kClamp) {
-      x = (x < boundary) ? count_limit - 1 : 0;
+        if (x < config_.count_limit) return;
+        [&]() [[gnu::noinline]] {
+          if (x < boundary) {
+            x = static_cast<uint16_t>(x % config_.count_limit);
+          } else {
+            const uint16_t rem =
+                static_cast<uint16_t>(-x) % config_.count_limit;
+            x = static_cast<uint16_t>(rem ? config_.count_limit - rem : 0);
+          }
+        }();
+        break;
+      case EncoderOverflowMethod::kClamp:
+        x = (x < boundary) ? config_.count_limit - 1 : 0;
+        break;
     }
   }
 
