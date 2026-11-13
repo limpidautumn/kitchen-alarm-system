@@ -1,4 +1,5 @@
 #ifndef APP_PWM_CONFIG_CALC_HPP
+#define APP_PWM_CONFIG_CALC_HPP
 
 #include <cstdint>
 
