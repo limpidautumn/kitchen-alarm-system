@@ -3,6 +3,7 @@
 #include <cstdint>
 
 #include "error.hpp"
+#include "i2c_bus.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
 #include "pending.hpp"
