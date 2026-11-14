@@ -5,13 +5,8 @@
 
 #include "etl/delegate.h"
 #include "etl/integral_limits.h"
-#include "interrupt_guard.hpp"
 #include "pending.hpp"
-#include "stm32f030x6.h"
 #include "stm32f0xx_hal.h"
-#include "stm32f0xx_hal_cortex.h"
-#include "stm32f0xx_hal_gpio.h"
-#include "time_base.hpp"
 
 namespace app {
 
@@ -27,9 +22,9 @@ namespace app {
 // Contract:
 // - The EXTI line and its NVIC IRQ must be enabled by CubeMX; `Setup` does not
 //   enable them.
-// - Call `Setup` once, after `TimeBase16` is running. It is not a
-//   re-initializer. `Setup` does not cancel a pending debounce task or clear
-//   `pending_`; a second call inherits whatever the previous call left behind.
+// - Call `Setup` once. It is not a re-initializer. `Setup` does not cancel a
+// pending debounce task or clear `pending_`; a second call inherits whatever
+// the previous call left behind.
 template <uintptr_t kPortBase, uint16_t kPin, uint16_t kDebounceUs>
 class DebouncedDigitalInput {
  public:
@@ -53,6 +48,7 @@ class DebouncedDigitalInput {
   [[nodiscard]] static bool Read() noexcept { return stable_; }
 
   // Call from the main loop, preferably before `pending_us.Run()`.
+  // TimeBase16 must be running before this can schedule a debounce.
   static void Poll() noexcept {
     if (!pending_) return;
     PollPending();
@@ -71,8 +67,7 @@ class DebouncedDigitalInput {
     pending_ = false;
     pending_us.Remove(kDebounceTask);
     if (RawRead() != stable_) {
-      pending_us.PushWithExecTime(kDebounceTask,
-                                  TimeBase16::Now() + kDebounceUs);
+      pending_us.PushWithDelay(kDebounceTask, kDebounceUs);
     }
   }
 

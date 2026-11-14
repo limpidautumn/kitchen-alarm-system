@@ -1,7 +1,6 @@
 #ifndef APP_SERIAL_TICK_HPP
 #define APP_SERIAL_TICK_HPP
 
-#include <cassert>
 #include <cstdint>
 
 #include "etl/integral_limits.h"
@@ -34,7 +33,6 @@ class SerialTick {
   // Deadline `delay` ticks after `now`.
   [[nodiscard]] static constexpr T Deadline(const T now,
                                             const T delay) noexcept {
-    assert(delay < kHalf);
     return static_cast<T>(now + delay);
   }
 };
