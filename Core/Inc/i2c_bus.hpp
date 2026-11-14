@@ -1,15 +1,69 @@
 #ifndef APP_I2C_BUS_HPP
 #define APP_I2C_BUS_HPP
 
-#include "etl/delegate.h"
+#include <cstdint>
+
 #include "etl/tuple.h"
+#include "etl/type_traits.h"
 #include "etl/utility.h"
 #include "stm32f0xx_hal.h"
-#include "stm32f0xx_hal_def.h"
-#include "stm32f0xx_hal_i2c.h"
 #include "timeout_checker.hpp"
 
 namespace app {
+
+/// @brief Short busy-wait delay for bit-banged I2C timing.
+/// @note Approximately 6 us at 48 MHz; exact timing is not critical.
+inline void I2cBusDelay() noexcept {
+  for (volatile int i = 0; i < 50; ++i) __NOP();
+}
+
+// Hard-code the pinout of I2cBusClear() to a single part, so fail fast.
+#if !defined(STM32F030x6)
+#error "This module targets the STM32F030F4P6 (STM32F030x4) only."
+#endif
+
+/// @brief Recover a stuck I2C1 bus on PA9 (SCL) and PA10 (SDA).
+///
+/// Reconfigures the pins as open-drain GPIOs, generates nine SCL clocks so a
+/// slave can release SDA, then issues a STOP condition and releases the bus.
+///
+/// @param instance I2C peripheral instance. Only I2C1 is supported.
+/// @note Requires external pull-ups on SCL and SDA.
+inline void I2cBusClear(I2C_TypeDef* instance) noexcept {
+  if (instance != I2C1) return;  // Only I2C1 is mapped here.
+
+  constexpr uint16_t kSclPin = GPIO_PIN_9;
+  constexpr uint16_t kSdaPin = GPIO_PIN_10;
+
+  GPIO_InitTypeDef gpio = {};
+  gpio.Pin = kSclPin | kSdaPin;
+  gpio.Mode = GPIO_MODE_OUTPUT_OD;
+  gpio.Pull = GPIO_NOPULL;
+  gpio.Speed = GPIO_SPEED_FREQ_HIGH;
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  // Set ODR before switching to output to avoid a low glitch.
+  HAL_GPIO_WritePin(GPIOA, gpio.Pin, GPIO_PIN_SET);
+  HAL_GPIO_Init(GPIOA, &gpio);
+  I2cBusDelay();
+
+  // Nine clocks let a slave holding SDA finish its byte.
+  for (int i = 0; i < 9; ++i) {
+    HAL_GPIO_WritePin(GPIOA, kSclPin, GPIO_PIN_RESET);
+    I2cBusDelay();
+    HAL_GPIO_WritePin(GPIOA, kSclPin, GPIO_PIN_SET);
+    I2cBusDelay();
+  }
+
+  // STOP: SCL low, SDA low, SCL high, SDA high.
+  HAL_GPIO_WritePin(GPIOA, kSclPin, GPIO_PIN_RESET);
+  I2cBusDelay();
+  HAL_GPIO_WritePin(GPIOA, kSdaPin, GPIO_PIN_RESET);
+  I2cBusDelay();
+  HAL_GPIO_WritePin(GPIOA, kSclPin, GPIO_PIN_SET);
+  I2cBusDelay();
+  HAL_GPIO_WritePin(GPIOA, kSdaPin, GPIO_PIN_SET);
+  I2cBusDelay();
+}
 
 template <typename... Tasks>
 class I2cBus;
@@ -39,6 +93,9 @@ class I2cTaskBase {
   [[nodiscard]] State state() const noexcept { return state_; }
 
  protected:
+  template <typename... Tasks>
+  friend class I2cBus;
+
   // Current task state.
   State state_ = State::kIdle;
   // 7-bit I2C address of the target device, left-shifted by one
@@ -54,8 +111,9 @@ class I2cTaskXmit : public I2cTaskBase {
   /// @param data Pointer to the buffer holding the data to be sent. The caller
   /// must keep it valid while `state_` is `State::kPending`.
   /// @param data_size Size of the data buffer, in bytes.
-  /// @note Call only from main loop context. Configure before Submit().
+  /// @note Main loop only. Configure before Submit(). Ignored while pending.
   void Configure(uint8_t address, uint8_t* data, uint16_t data_size) noexcept {
+    if (state_ == State::kPending) return;
     address_ = address;
     data_ = data;
     data_size_ = data_size;
@@ -86,8 +144,9 @@ class I2cTaskRecv : public I2cTaskBase {
   /// @param data Pointer to the buffer holding the data to be received. The
   /// caller must keep it valid while `state_` is `State::kPending`.
   /// @param data_size Size of the data buffer, in bytes.
-  /// @note Call only from main loop context. Configure before Submit().
+  /// @note Main loop only. Configure before Submit(). Ignored while pending.
   void Configure(uint8_t address, uint8_t* data, uint16_t data_size) noexcept {
+    if (state_ == State::kPending) return;
     address_ = address;
     data_ = data;
     data_size_ = data_size;
@@ -128,6 +187,9 @@ class I2cBus {
   I2cBus(I2C_HandleTypeDef* hi2c, Tasks&... tasks)
       : hi2c_(hi2c), tasks_(tasks...) {}
 
+  I2cBus(const I2cBus&) = delete;
+  I2cBus& operator=(const I2cBus&) = delete;
+
   /// @brief Advances the bus state machine: completes the active DMA transfer,
   /// then starts the next pending task if the bus becomes idle.
   /// @note Call only from main loop context. Do not call from ISR.
@@ -164,7 +226,6 @@ class I2cBus {
 
   template <typename Task>
   bool StartFrom(Task& task) noexcept {
-    assert(active_ == nullptr);
     if (task.state_ != Task::State::kPending) return false;
 
     if (task.Start(hi2c_) == HAL_OK) {
@@ -187,6 +248,7 @@ class I2cBus {
 
   [[gnu::noinline]] void Restart() noexcept {
     HAL_I2C_DeInit(hi2c_);
+    I2cBusClear(hi2c_->Instance);
     HAL_I2C_Init(hi2c_);
   }
 
