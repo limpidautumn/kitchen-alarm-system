@@ -1,10 +1,9 @@
 #ifndef APP_INPUT_HPP
 #define APP_INPUT_HPP
 
-#include <cassert>
 #include <cstdint>
 
-#include "etl/delegate.h"
+#include "error.hpp"
 #include "etl/integral_limits.h"
 #include "stm32f0xx_hal.h"
 #include "time_base.hpp"
@@ -97,92 +96,88 @@ class DebouncedDigitalInput {
   static inline State state_{};
 };
 
-// How encoder positions outside [0, count_limit) are handled.
+/// @brief How encoder positions outside [0, count_limit) are handled.
 enum class EncoderOverflowMethod : uint8_t {
-  kWrap,  // Wrap modulo count_limit.
-  kClamp  // Clamp to [0, count_limit).
+  kWrap,  ///< Wrap modulo count_limit.
+  kClamp  ///< Clamp to [0, count_limit).
 };
 
-// Configuration for IncrementalEncoderInput.
+/// @brief Configuration for IncrementalEncoderInput.
 struct EncoderConfig {
-  // Position range is [0, count_limit). Must be > 0.
+  /// @brief Upper bound of the position range [0, count_limit).
+  /// @note Must be > 0.
   uint16_t count_limit = 1;
-  // Overflow handling for positions outside the range.
+  /// @brief Overflow handling for positions outside the range.
   EncoderOverflowMethod overflow_method = EncoderOverflowMethod::kClamp;
 };
 
-// Polls an incremental encoder and maintains its absolute position. Provides
-// methods for position, configuration, and callbacks.
-//
-// All operations must be called only from the main-loop context (app::Loop),
-// except GetPosition(), which is read-only and may be called from any context.
-//
-// Before using GetPosition() or the callback, call SetConfig(config, position)
-// once. SetPosition() can then update it.
+/// @brief Polls an incremental encoder and maintains its absolute position.
+///
+/// Provides methods for position and configuration.
+/// @note All operations must be called from the main-loop context (app::Loop).
+/// @pre Call SetConfig(config, position) once before GetPosition().
+/// SetPosition() can then update it.
+/// @tparam kTimerBase Timer peripheral base address.
 template <uintptr_t kTimerBase>
 class IncrementalEncoderInput {
  public:
-  using Callback = etl::delegate<void(uint16_t)>;
-
   IncrementalEncoderInput() = delete;
 
-  // Main loop only. Starts the timer and latches CNT.
-  // Contract: the timer is fully initialized by CubeMX.
+  /// @brief Starts the timer and latches CNT.
+  /// @note Main-loop only.
+  /// @pre Timer is fully initialized by CubeMX.
   static void Setup() noexcept {
     Timer()->CR1 |= TIM_CR1_CEN;
     last_count_ = RawRead();
   }
 
-  // Main loop only. Sets the configuration and absolute position. Requires
-  // config.count_limit != 0 and position < config.count_limit; asserts
-  // otherwise. Invokes the callback immediately if the position changes.
+  /// @brief Sets the configuration and absolute position.
+  /// @param config Encoder configuration; count_limit must be non-zero.
+  /// @param position Initial absolute position; must be < config.count_limit.
+  /// @note Main-loop only.
   static void SetConfig(const EncoderConfig& config,
                         uint16_t position) noexcept {
-    assert(config.count_limit != 0);
+    if (config.count_limit == 0) Error::Fatal();
     config_ = config;
     SetPosition(position);
   }
 
-  // Main loop only. Sets the position-change callback.
-  static void SetCallback(const Callback& callback) noexcept {
-    callback_ = callback;
-  }
-
-  // Main loop only. Sets the absolute position. Requires
-  // position < config_.count_limit; asserts otherwise. Notifies on change.
+  /// @brief Sets the absolute position.
+  /// @param position Absolute position; must be < config_.count_limit.
+  /// @note Main-loop only.
   static void SetPosition(uint16_t position) noexcept {
-    assert(position < config_.count_limit);
-    Commit(position);
+    if (position >= config_.count_limit) Error::Fatal();
+    position_ = position;
   }
 
-  // Returns the current absolute position. Read-only; may be called from any
-  // context. Valid only after SetConfig().
+  /// @brief Returns the current absolute position.
+  /// @return Current absolute position.
+  /// @note Read-only; Main-loop only.
+  /// @pre SetConfig() has been called.
   [[nodiscard]] static uint16_t GetPosition() noexcept { return position_; }
 
-  // Main loop only. Samples the timer and updates the absolute position.
+  /// @brief Samples the timer and updates the absolute position.
+  /// @note Main-loop only.
   static void Poll() noexcept {
     const uint16_t count = RawRead();
     uint16_t position = count - last_count_ + position_;
     last_count_ = count;
     HandleOverflow(position);
-    Commit(position);
+    position_ = position;
   }
 
  private:
-  static void Commit(uint16_t position) noexcept {
-    if (position_ == position) return;
-    position_ = position;
-    callback_.call_if(position);
-  }
-
   [[nodiscard]] static TIM_TypeDef* Timer() noexcept {
     return reinterpret_cast<TIM_TypeDef*>(kTimerBase);
   }
 
   [[nodiscard]] static uint16_t RawRead() noexcept { return Timer()->CNT; }
 
-  // Uses a boundary to distinguish direction.
-  // Assumes |delta| < 32768 - count_limit / 2.
+  /// @brief Adjusts a position value for encoder overflow.
+  ///
+  /// Uses a boundary to distinguish direction.
+  /// @param x Position value to adjust in place.
+  /// @pre |delta| < 32768 - count_limit / 2.
   static void HandleOverflow(uint16_t& x) {
     constexpr uint16_t kHalf = 1 << (etl::integral_limits<uint16_t>::bits - 1);
 
@@ -216,10 +211,12 @@ class IncrementalEncoderInput {
     }
   }
 
+  // Last sampled raw timer count.
   static inline uint16_t last_count_ = 0;
+  // Encoder configuration.
   static inline EncoderConfig config_ = {};
-  static inline uint16_t position_ = 0;  // in [0, count_limit_)
-  static inline Callback callback_ = {};
+  // Absolute position in [0, count_limit).
+  static inline uint16_t position_ = 0;
 };
 
 }  // namespace app
