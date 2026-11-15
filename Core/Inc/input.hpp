@@ -1,30 +1,30 @@
 #ifndef APP_INPUT_HPP
 #define APP_INPUT_HPP
 
+#include <cassert>
 #include <cstdint>
 
 #include "etl/delegate.h"
 #include "etl/integral_limits.h"
-#include "pending.hpp"
 #include "stm32f0xx_hal.h"
+#include "time_base.hpp"
+#include "timeout_checker.hpp"
 
 namespace app {
 
-// Debounced digital input on an EXTI line.
-//
-// `kPortBase` is `GPIOA_BASE`, `GPIOB_BASE`, ... ; `kPin` is a single
-// `GPIO_PIN_x` mask; `kDebounceUs` is the debounce window in microseconds.
-//
-// Call `Setup(callback)` once to store the callback and latch the initial
-// level. Call `HandleInterrupt(pin)` from `HAL_GPIO_EXTI_Callback`. Call
-// `Poll()` from the main loop.
-//
-// Contract:
-// - The EXTI line and its NVIC IRQ must be enabled by CubeMX; `Setup` does not
-//   enable them.
-// - Call `Setup` once. It is not a re-initializer. `Setup` does not cancel a
-// pending debounce task or clear `pending_`; a second call inherits whatever
-// the previous call left behind.
+/// @brief Debounced digital input on an EXTI line.
+///
+/// Contract:
+/// - Setup() once before Poll().
+/// - Call Poll() periodically from the main loop; the time base must be running
+/// for debounce timing.
+/// - Call HandleInterrupt() from HAL_GPIO_EXTI_Callback, once per IRQ.
+/// - CubeMX enables the EXTI line and its NVIC IRQ.
+/// - Read() and Poll() are main-loop only.
+/// @tparam kPortBase GPIO port base address, e.g. GPIOA_BASE.
+/// @tparam kPin Single GPIO_PIN_x mask.
+/// @tparam kDebounceUs Debounce window in microseconds; must be at most
+/// UINT16_MAX / 2.
 template <uintptr_t kPortBase, uint16_t kPin, uint16_t kDebounceUs>
 class DebouncedDigitalInput {
  public:
@@ -34,70 +34,67 @@ class DebouncedDigitalInput {
   static_assert(kDebounceUs > 0 && kDebounceUs < 0x8000,
                 "debounce must fit the 16-bit microsecond time base");
 
-  using Callback = etl::delegate<void(bool)>;
-
   DebouncedDigitalInput() = delete;
 
-  // Stores callback and reads the initial level.
-  static void Setup(const Callback& callback) noexcept {
-    callback_ = callback;
-    stable_ = RawRead();
-  }
+  /// @brief Latches the initial level. Call once.
+  static void Setup() noexcept { state_.stable = RawRead(); }
 
-  // Most recent debounced level. True means logic high.
-  [[nodiscard]] static bool Read() noexcept { return stable_; }
+  /// @brief Returns the debounced level. Main loop only. True means high.
+  [[nodiscard]] static bool Read() noexcept { return state_.stable; }
 
-  // Call from the main loop, preferably before `pending_us.Run()`.
-  // TimeBase16 must be running before this can schedule a debounce.
+  /// @brief Advances the debounce state machine. Main loop only.
   static void Poll() noexcept {
-    if (!pending_) return;
-    PollPending();
+    // Edge detected.
+    if (state_.edge) {
+      RestartDebounce();
+      return;
+    }
+    // No edge pending.
+    if (!state_.waiting) return;
+    // Still inside the window.
+    if (!state_.timeout.IsTimedOut()) return;
+
+    // Window elapsed: sample the pin, then make sure no edge raced the sample.
+    state_.waiting = false;
+    const bool level = RawRead();
+    // An edge during the sample restarts the window; discard the sample.
+    if (state_.edge) {
+      RestartDebounce();
+      return;
+    }
+    // Sample is valid; commit the changes.
+    state_.stable = level;
   }
 
-  // Call from `HAL_GPIO_EXTI_Callback`.
+  /// @brief Records an edge. Call from HAL_GPIO_EXTI_Callback.
   static void HandleInterrupt(uint16_t pin) noexcept {
-    if (pin != kPin) return;
-    pending_ = true;
+    if (pin == kPin) state_.edge = true;
   }
 
  private:
-  using Task = etl::delegate<void()>;
+  using Timeout = TimeoutChecker<TimeBase16::Now, kDebounceUs>;
 
-  [[gnu::noinline]] static void PollPending() noexcept {
-    pending_ = false;
-    pending_us.Remove(kDebounceTask);
-    if (RawRead() != stable_) {
-      pending_us.PushWithDelay(kDebounceTask, kDebounceUs);
-    }
-  }
+  /// @brief Debounce state shared by the main loop and the ISR.
+  struct State {
+    Timeout timeout{};           ///< Debounce window timer.
+    bool stable;                 ///< Debounced level; true means high.
+    bool waiting = false;        ///< True while a window is pending.
+    volatile bool edge = false;  ///< Set by the ISR, consumed by Poll().
+  };
 
-  static void OnDebounce() noexcept {
-    // No critical section: `pending_` is the only state shared with the ISR,
-    // and the ISR only sets it. Sample the pin before testing `pending_`: an
-    // edge before the sample is handled by the ISR before the test, so the
-    // sample is discarded; an edge after the sample leaves the sample valid.
-    // `stable_` and `callback_` are main-loop only.
-    bool level = RawRead();
-
-    // A newer edge has arrived; `Poll` will restart the timer.
-    if (pending_) return;
-
-    if (level == stable_) return;
-
-    // A stable state change was recorded.
-    stable_ = level;
-    callback_.call_if(level);
+  // Consumes one pending edge and starts a new debounce window.
+  // Not critical-section protected: the window restarts anyway.
+  static void RestartDebounce() noexcept {
+    state_.edge = false;
+    state_.timeout.Reset();
+    state_.waiting = true;
   }
 
   [[nodiscard]] static bool RawRead() noexcept {
     return (reinterpret_cast<GPIO_TypeDef*>(kPortBase)->IDR & kPin) != 0;
   }
 
-  static constexpr Task kDebounceTask{Task::create<&OnDebounce>()};
-
-  static inline Callback callback_;
-  static inline bool stable_ = false;
-  static inline volatile bool pending_ = false;
+  static inline State state_{};
 };
 
 // How encoder positions outside [0, count_limit) are handled.

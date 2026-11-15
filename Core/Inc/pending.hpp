@@ -139,14 +139,14 @@ class Pending<nullptr, kMaxPending> {
   size_t top_ = 0;
 };
 
-// Long delays with 1 ms resolution (at most 596.5 h).
-inline Pending<HAL_GetTick, 8> pending_ms;
-
-// Short, precise delays with 1 us resolution (at most 32.7 ms).
-inline Pending<TimeBase16::Now, 8> pending_us;
-
-// No delay; Run() drains all queued callbacks (LIFO).
-inline Pending<nullptr, 2> pending_asap;
+// // Long delays with 1 ms resolution (at most 596.5 h).
+// inline Pending<HAL_GetTick, 8> pending_ms;
+//
+// // Short, precise delays with 1 us resolution (at most 32.7 ms).
+// inline Pending<TimeBase16::Now, 8> pending_us;
+//
+// // No delay; Run() drains all queued callbacks (LIFO).
+// inline Pending<nullptr, 2> pending_asap;
 
 }  // namespace app
 

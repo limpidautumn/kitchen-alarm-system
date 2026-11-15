@@ -6,7 +6,6 @@
 #include "i2c_bus.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
-#include "pending.hpp"
 #include "pwm.hpp"
 #include "stm32f0xx_hal.h"
 #include "time_base.hpp"
@@ -23,9 +22,6 @@ static void Setup() {
 
 static void Loop() {
   iwdg::Refresh();
-  pending_asap.Run();
-  pending_ms.Run();
-  pending_us.Run();
   // ...
 }
 
