@@ -7,6 +7,7 @@
 #include "input.hpp"
 #include "iwdg.hpp"
 #include "pwm.hpp"
+#include "ssd1306.hpp"
 #include "stm32f0xx_hal.h"
 #include "time_base.hpp"
 #include "weak_push_pull.hpp"

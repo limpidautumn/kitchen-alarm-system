@@ -31,6 +31,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 # Core project settings
 project(${CMAKE_PROJECT_NAME})
 
+# Enable interprocedural optimization (LTO)
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+
 # Compiler guard
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   message(
