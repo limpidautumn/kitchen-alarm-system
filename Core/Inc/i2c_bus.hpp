@@ -14,6 +14,8 @@
 
 namespace app {
 
+namespace internal_i2c {
+
 /// @brief Short busy-wait delay for bit-banged I2C timing.
 /// @note Approximately 6 us at 48 MHz; exact timing is not critical.
 inline void I2cBusDelay() noexcept {
@@ -68,30 +70,40 @@ inline void I2cBusClear(I2C_TypeDef* instance) noexcept {
   I2cBusDelay();
 }
 
+/// @brief Lifecycle state of an I2C DMA task.
+enum class I2cTaskState : uint8_t {
+  kIdle,     ///< Idle, or completed successfully.
+  kPending,  ///< Waiting to send, or transmitting.
+  kFault,    ///< Transfer error.
+};
+
+}  // namespace internal_i2c
+
 template <typename... Tasks>
 class I2cBus;
 
 /// @brief Base state for an I2C DMA task managed by I2cBus.
-/// @note All public methods must be called only from main loop context.
+///
+/// A task is configured with Configure() and submitted with Submit(), from the
+/// main loop or from a completion callback. Because a callback may preempt the
+/// main loop, the caller guarantees that at most one Configure() or Submit()
+/// runs at a time, serializing them (for example by disabling interrupts) if
+/// both contexts can reach the same task.
 /// @tparam kOnDone Optional completion callback: a function taking no arguments
-/// and returning void. Pass nullptr (the default) for none. It is called once
-/// per Submit() when the task stops being pending. It may run in interrupt
-/// context, or in main-loop context with interrupts disabled: return quickly
-/// and protect shared data against races. Must not call I2cBus::Poll() or
-/// I2cBus::PollFromIsr().
+/// and returning void; pass nullptr (the default) for none. It is called once
+/// per Submit() when the task stops being pending, and may run in interrupt
+/// context or with interrupts disabled: return quickly, protect shared data
+/// against races, and do not call I2cBus::Poll() or I2cBus::PollFromIsr().
 template <auto kOnDone = nullptr>
 class I2cTaskBase {
  public:
-  /// @brief Task lifecycle state.
-  enum class State : uint8_t {
-    kIdle,     ///< Idle, or completed successfully.
-    kPending,  ///< Waiting to send, or transmitting.
-    kFault,    ///< Transfer error.
-  };
+  /// @brief Task lifecycle state; see internal_i2c::I2cTaskState.
+  using State = internal_i2c::I2cTaskState;
 
   /// @brief Marks this task pending if it is not already pending.
   /// @return true if accepted; false if the task is already pending.
-  /// @note Call only from main loop context.
+  /// @note Call Configure() before the first Submit(). Call from the main loop
+  /// or from a completion callback.
   bool Submit() noexcept {
     if (state_ == State::kPending) return false;
     state_ = State::kPending;
@@ -99,7 +111,8 @@ class I2cTaskBase {
   }
 
   /// @brief Returns the current task state.
-  /// @note Call only from main loop context.
+  /// @note The bus updates it from interrupt context. Therefore, it is provided
+  /// for reference only.
   [[nodiscard]] State state() const noexcept { return state_; }
 
  protected:
@@ -119,27 +132,25 @@ class I2cTaskBase {
 
 /// @brief DMA transmit task.
 /// @tparam kOnDone Optional completion callback; see I2cTaskBase.
+/// @note Call Configure() and Submit() as documented in I2cTaskBase.
 template <auto kOnDone = nullptr>
 class I2cTaskXmit : public I2cTaskBase<kOnDone> {
  public:
   /// @brief Configures the data-transmit task.
   /// @param address I2C address of the target device.
   /// @param data Buffer to send from; the caller must keep it valid while
-  /// `state_` is `State::kPending`.
+  /// `state()` is `State::kPending`.
   /// @param data_size Buffer size, in bytes.
-  /// @note Ignored while pending. Call from the main loop, or from the
-  /// completion callback before Submit().
+  /// @note Ignored while pending. Call from the main loop or from a completion
+  /// callback; see I2cTaskBase.
   void Configure(uint8_t address, uint8_t* data, uint16_t data_size) noexcept {
-    if (this->state_ == State::kPending) return;
+    if (this->state_ == internal_i2c::I2cTaskState::kPending) return;
     this->address_ = address;
     data_ = data;
     data_size_ = data_size;
   }
 
  private:
-  using Base = I2cTaskBase<kOnDone>;
-  using State = typename Base::State;
-
   template <typename... Tasks>
   friend class I2cBus;
 
@@ -148,36 +159,36 @@ class I2cTaskXmit : public I2cTaskBase<kOnDone> {
     return HAL_I2C_Master_Transmit_DMA(hi2c, this->address_, data_, data_size_);
   }
 
+  // Length in bytes of the buffer pointed to by data_.
+  uint16_t data_size_ = 0;
   // Storage for data to be sent; owned by the task initiator and must remain
   // valid while `state_` is `State::kPending`.
   uint8_t* data_ = nullptr;
-  // Length in bytes of the buffer pointed to by data_.
-  uint16_t data_size_ = 0;
+
+  // Member order matters for alignment.
 };
 
 /// @brief DMA receive task.
 /// @tparam kOnDone Optional completion callback; see I2cTaskBase.
+/// @note Call Configure() and Submit() as documented in I2cTaskBase.
 template <auto kOnDone = nullptr>
 class I2cTaskRecv : public I2cTaskBase<kOnDone> {
  public:
-  /// @brief Configures the data-transmit task.
+  /// @brief Configures the data-receive task.
   /// @param address I2C address of the target device.
   /// @param data Buffer to receive to; the caller must keep it valid while
-  /// `state_` is `State::kPending`.
+  /// `state()` is `State::kPending`.
   /// @param data_size Buffer size, in bytes.
-  /// @note Ignored while pending. Call from the main loop, or from the
-  /// completion callback before Submit().
+  /// @note Ignored while pending. Call from the main loop or from a completion
+  /// callback; see I2cTaskBase.
   void Configure(uint8_t address, uint8_t* data, uint16_t data_size) noexcept {
-    if (this->state_ == State::kPending) return;
+    if (this->state_ == internal_i2c::I2cTaskState::kPending) return;
     this->address_ = address;
     data_ = data;
     data_size_ = data_size;
   }
 
  private:
-  using Base = I2cTaskBase<kOnDone>;
-  using State = typename Base::State;
-
   template <typename... Tasks>
   friend class I2cBus;
 
@@ -186,21 +197,29 @@ class I2cTaskRecv : public I2cTaskBase<kOnDone> {
     return HAL_I2C_Master_Receive_DMA(hi2c, this->address_, data_, data_size_);
   }
 
+  // Length in bytes of the buffer pointed to by data_.
+  uint16_t data_size_ = 0;
   // Storage for data to be received; owned by the task initiator and must
   // remain valid while `state_` is `State::kPending`.
   uint8_t* data_ = nullptr;
-  // Length in bytes of the buffer pointed to by data_.
-  uint16_t data_size_ = 0;
+
+  // Member order matters for alignment.
 };
 
 /// @brief Cooperative I2C DMA task scheduler.
 ///
-/// @tparam Tasks Task types derived from I2cTaskBase; tuple order is priority.
+/// The caller guarantees that:
+/// - Poll() runs in the main loop only;
+/// - at most one PollFromIsr() runs at a time, so the bus state machine is
+/// never re-entered.
+///
+/// @tparam Tasks Task types to schedule, I2cTaskXmit<...> or I2cTaskRecv<...>;
+/// tuple order is priority.
 template <typename... Tasks>
 class I2cBus {
  public:
   static_assert(sizeof...(Tasks) > 0, "at least one task is required");
-  static_assert(sizeof...(Tasks) <= etl::integral_limits<uint8_t>::max);
+  static_assert(sizeof...(Tasks) <= 0xFE);
 
   /// @brief Constructs a bus around an STM32 I2C handle and registered tasks.
   /// @param hi2c HAL I2C handle; must outlive this object.
@@ -213,8 +232,8 @@ class I2cBus {
   I2cBus(const I2cBus&) = delete;
   I2cBus& operator=(const I2cBus&) = delete;
 
-  /// @brief Main loop entry: finishes the current, starts the next pending
-  /// task, and recovers the bus after a faliure.
+  /// @brief Main loop entry: finishes the active transfer, starts the next
+  /// pending task, and recovers the bus after a failure.
   /// @note Call only from main loop context.
   void Poll() noexcept {
     {
@@ -226,7 +245,8 @@ class I2cBus {
 
   /// @brief Continues the transfer chain: finishes the active transfer and
   /// starts the next pending task.
-  /// @note Call in HAL_I2C_MasterTxCpltCallback / HAL_I2C_MasterRxCpltCallback.
+  /// @note Call from HAL_I2C_MasterTxCpltCallback() or
+  /// HAL_I2C_MasterRxCpltCallback(); see I2cBus for the concurrency limits.
   void PollFromIsr() noexcept {
     if (active_ == kNeedsRecovery) return;  // Main loop recovers the bus first.
     if (active_ != kNoActiveTask) {
@@ -239,8 +259,8 @@ class I2cBus {
         FinishAt(active_, false);
       }
     }
-    // Deliberate fall-through: Finish() can clear active_, allowing the next
-    // transfer to start in the same Poll().
+    // Deliberate fall-through: a finished transfer frees the bus, so the next
+    // pending task starts in the same call.
     if (active_ == kNoActiveTask) StartNext();
   }
 
@@ -248,7 +268,7 @@ class I2cBus {
   [[nodiscard]] bool idle() const noexcept { return active_ == kNoActiveTask; }
 
  private:
-  using TaskState = I2cTaskBase<>::State;
+  using TaskState = internal_i2c::I2cTaskState;
 
   // I2C bus timeout: 50 ms (~2.2 kB max payload at 400 kHz, 9 bits/byte).
   static constexpr uint32_t kTimeoutMs = 50;
@@ -279,7 +299,7 @@ class I2cBus {
     }
   }
 
-  // Need a comment.
+  // Finishes the task at `index`: updates its state and notifies it.
   template <uint8_t kIndex = 0>
   void FinishAt(uint8_t index, bool ok) noexcept {
     if constexpr (kIndex < sizeof...(Tasks)) {
@@ -294,10 +314,10 @@ class I2cBus {
     }
   }
 
-  // Repairs the bus.
+  // Repairs the bus after a failure.
   [[gnu::noinline]] void Recover() noexcept {
     HAL_I2C_DeInit(hi2c_);
-    I2cBusClear(hi2c_->Instance);
+    internal_i2c::I2cBusClear(hi2c_->Instance);
     HAL_I2C_Init(hi2c_);
     active_ = kNoActiveTask;
   }
