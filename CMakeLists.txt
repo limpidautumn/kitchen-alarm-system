@@ -31,6 +31,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
 # Core project settings
 project(${CMAKE_PROJECT_NAME})
 
+# Enable interprocedural optimization (LTO)
+set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+
 # Compiler guard
 if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   message(
@@ -94,9 +97,6 @@ FetchContent_Declare(
   GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(u8g2)
-
-# Enable u8x8->user_ptr for OOP in C++
-target_compile_definitions(u8g2 PUBLIC U8X8_WITH_USER_PTR)
 
 # Link directories setup
 target_link_directories(
