@@ -1,0 +1,230 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["mido"]
+# ///
+
+"""Convert a single-piano-track MIDI file into a C++17 constexpr note table (pitch -1 = rest)."""
+
+import argparse
+import heapq
+from collections import defaultdict, deque
+from pathlib import Path
+
+import mido
+
+REST = -1
+MIN_GAP = 0.005  # shorter note-off gaps are articulation, not rests
+TICK_TYPES = {
+    "uint8_t": 255,
+    "uint16_t": 65535,
+    "uint32_t": 4294967295,
+    "uint64_t": 18446744073709551615,
+}
+
+
+def positive_int(value):
+    number = int(value)
+    if number < 1:
+        raise ValueError("must be a positive integer")
+    return number
+
+
+def tick_type(value):
+    value = value.strip().removeprefix("std::")
+    if value not in TICK_TYPES:
+        raise ValueError("choose uint8_t, uint16_t, uint32_t or uint64_t")
+    return value
+
+
+def ask_path(label):
+    while not (value := input(f"{label}: ").strip()):
+        print("A path is required.")
+    return Path(value).expanduser()
+
+
+def ask_rate():
+    while True:
+        try:
+            return positive_int(input("Ticks per second: "))
+        except ValueError:
+            print("Enter a positive integer.")
+
+
+def ask_tick_type():
+    while True:
+        try:
+            return tick_type(input("Tick type [uint16_t]: ") or "uint16_t")
+        except ValueError as error:
+            print(error)
+
+
+def assert_piano_track(midi):
+    """Require exactly one track with notes, using piano program 0."""
+    note_tracks = [
+        track
+        for track in midi.tracks
+        if any(message.type == "note_on" and message.velocity > 0 for message in track)
+    ]
+    assert len(note_tracks) == 1, f"expected one piano track, found {len(note_tracks)}"
+    track = note_tracks[0]
+    programs = {
+        message.program for message in track if message.type == "program_change"
+    }
+    assert not programs or programs <= {
+        0
+    }, "only acoustic grand piano (program 0) is supported"
+    channels = {
+        message.channel
+        for message in track
+        if message.type == "note_on" and message.velocity > 0
+    }
+    assert 9 not in channels, "drum channel is not a piano track"
+
+
+def extract_notes(midi):
+    """Return (start_seconds, end_seconds, pitch) tuples."""
+    notes = []
+    starts = defaultdict(deque)
+    now = 0.0
+    tempo = 500_000
+    # Walk the merged timeline so tempo changes on any track are honored.
+    for message in mido.merge_tracks(midi.tracks):
+        now += mido.tick2second(message.time, midi.ticks_per_beat, tempo)
+        if message.type == "set_tempo":
+            tempo = message.tempo
+        elif message.type == "note_on" and message.velocity > 0:
+            starts[(message.channel, message.note)].append(now)
+        elif message.type == "note_off" or (
+            message.type == "note_on" and message.velocity == 0
+        ):
+            queue = starts.get((message.channel, message.note))
+            if queue:
+                notes.append((queue.popleft(), now, message.note))
+    # Close notes left hanging at the end of the file.
+    for (_, pitch), queue in starts.items():
+        notes.extend((start, now, pitch) for start in queue)
+    return notes
+
+
+def to_mono(notes):
+    """Keep only the highest sounding pitch at every point in time."""
+    by_start = defaultdict(list)
+    times = {0.0}
+    for start, end, pitch in notes:
+        if end > start:
+            by_start[start].append((end, pitch))
+            times.update((start, end))
+    assert len(times) > 1, "no audible notes found"
+
+    heap = []  # (-pitch, end_time)
+    segments = []  # (start, end, pitch)
+    times = sorted(times)
+    for start, end in zip(times, times[1:]):
+        for note_end, pitch in by_start[start]:
+            heapq.heappush(heap, (-pitch, note_end))
+        while heap and heap[0][1] <= start:
+            heapq.heappop(heap)
+        pitch = -heap[0][0] if heap else REST
+        if segments and segments[-1][2] == pitch:
+            segments[-1] = (segments[-1][0], end, pitch)
+        else:
+            segments.append((start, end, pitch))
+    return segments
+
+
+def quantize(segments, rate):
+    """Round to ticks (half up), guarantee >=1 tick, merge equal neighbours."""
+
+    def tick(seconds):
+        return int(seconds * rate + 0.5)
+
+    notes = []
+    for start, end, pitch in segments:
+        duration = tick(end) - tick(start)
+        # Fold tiny gaps into the previous note instead of emitting a 1-tick rest.
+        if pitch == REST and end - start < MIN_GAP:
+            if notes:
+                notes[-1] = (notes[-1][0] + duration, notes[-1][1])
+            continue
+        duration = max(1, duration)
+        if notes and notes[-1][1] == pitch:
+            notes[-1] = (notes[-1][0] + duration, pitch)
+        else:
+            notes.append((duration, pitch))
+    return notes
+
+
+def make_header(notes, tick_type_name, rate, source):
+    lines = [
+        "#pragma once",
+        f"// Generated by midi2hpp from {source.name}; {rate} ticks = 1 second.",
+        f"// pitch {REST} is a rest.",
+        "",
+        "#include <cstddef>",
+        "#include <cstdint>",
+        "",
+        "namespace midi2hpp {",
+        "",
+        f"using Tick = std::{tick_type_name};",
+        "",
+        f"inline constexpr std::int8_t kRest = {REST};",
+        "",
+        "struct Note {",
+        "    Tick duration_tick;",
+        "    std::int8_t pitch;",
+        "};",
+        "",
+        "inline constexpr Note kNotes[] = {",
+    ]
+    lines += [f"    {{{duration}, {pitch}}}," for duration, pitch in notes]
+    lines += [
+        "};",
+        "",
+        "inline constexpr std::size_t kNoteCount = sizeof(kNotes) / sizeof(kNotes[0]);",
+        "",
+        "}  // namespace midi2hpp",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", nargs="?", type=Path, help="input MIDI file")
+    parser.add_argument("output", nargs="?", type=Path, help="output C++ header")
+    parser.add_argument("-x", "--tick-rate", type=positive_int, help="ticks per second")
+    parser.add_argument("-t", "--tick-type", type=tick_type, help="duration_tick type")
+    args = parser.parse_args()
+
+    source = (args.input or ask_path("Input MIDI file")).expanduser()
+    destination = (args.output or ask_path("Output header file")).expanduser()
+
+    # The output may overwrite a file, but its directory must already exist.
+    assert source.is_file(), f"input is not a file: {source}"
+    assert destination.is_file() or (
+        not destination.exists() and destination.parent.is_dir()
+    ), f"output must be a file or a new file in an existing directory: {destination}"
+
+    rate = args.tick_rate or ask_rate()
+    tick_type_name = args.tick_type or ask_tick_type()
+
+    midi = mido.MidiFile(source)
+    assert_piano_track(midi)
+    notes = quantize(to_mono(extract_notes(midi)), rate)
+    assert notes, "no notes to write"
+    longest = max(duration for duration, _ in notes)
+    assert (
+        longest <= TICK_TYPES[tick_type_name]
+    ), f"duration {longest} does not fit {tick_type_name}"
+
+    destination.write_text(
+        make_header(notes, tick_type_name, rate, source), encoding="utf-8"
+    )
+    print(
+        f"Wrote {len(notes)} entries ({sum(d for d, _ in notes)} ticks) to {destination}"
+    )
+
+
+if __name__ == "__main__":
+    main()
