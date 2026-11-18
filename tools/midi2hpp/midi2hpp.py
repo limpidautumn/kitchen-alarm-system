@@ -165,8 +165,8 @@ def quantize(segments, rate):
 
 def make_header(notes, tick_type_name, rate, source, song_name, symbol):
     # A unique guard and namespace let several song headers coexist in one build.
-    guard = f"MIDI2HPP_{symbol.upper()}_H_"
-    namespace = f"midi2hpp_{symbol}"
+    guard = f"MIDI_{symbol.upper()}_HPP_"
+    namespace = f"midi_{symbol}"
     lines = [
         f"#ifndef {guard}",
         f"#define {guard}",
@@ -208,7 +208,7 @@ def make_header(notes, tick_type_name, rate, source, song_name, symbol):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", nargs="?", type=Path, help="input MIDI file")
-    parser.add_argument("output", nargs="?", type=Path, help="output C++ header")
+    parser.add_argument("output", nargs="?", type=Path, help="output C++ header or directory")
     parser.add_argument("-x", "--tick-rate", type=positive_int, help="ticks per second")
     parser.add_argument("-t", "--tick-type", type=tick_type, help="duration_tick type")
     parser.add_argument("-n", "--song-name", help="song name for namespace and retrieval")
@@ -216,16 +216,21 @@ def main():
 
     source = (args.input or ask_path("Input MIDI file")).expanduser()
     destination = (args.output or ask_path("Output header file")).expanduser()
-
-    # The output may overwrite a file, but its directory must already exist.
     assert source.is_file(), f"input is not a file: {source}"
-    assert destination.is_file() or (not destination.exists() and destination.parent.is_dir()), (
-        f"output must be a file or a new file in an existing directory: {destination}"
-    )
 
     song_name = (args.song_name if args.song_name is not None else ask_song_name()).strip()
     assert song_name, "song name is required"
     symbol = song_id(song_name)
+
+    # An output directory gets a song-specific default filename.
+    if destination.is_dir():
+        destination /= f"midi_{symbol}.hpp"
+
+    # The output may overwrite a file, but its directory must already exist.
+    assert destination.is_file() or (not destination.exists() and destination.parent.is_dir()), (
+        f"output must be a file or a new file in an existing directory: {destination}"
+    )
+
     rate = args.tick_rate or ask_rate()
     tick_type_name = args.tick_type or ask_tick_type()
 
