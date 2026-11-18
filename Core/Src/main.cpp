@@ -6,6 +6,7 @@
 #include "i2c_bus.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
+#include "midi_true_9503f03f.hpp"
 #include "pwm.hpp"
 #include "stm32f0xx_hal.h"
 #include "time_base.hpp"
