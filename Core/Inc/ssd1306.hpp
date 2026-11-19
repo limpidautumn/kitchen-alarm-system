@@ -11,102 +11,105 @@
 
 namespace app {
 
+/// @brief Asynchronous SSD1306/SSD1315 128x64 OLED driver.
+///
+/// Drives exactly one panel at the fixed I2C address. u8g2 handles drawing and
+/// the controller protocol; this class streams one page at a time through the
+/// project's I2C DMA task.
+///
+/// Usage:
+/// 1. Create the `I2cBus` with `Ssd1306::task()`.
+/// 2. Call `Init(bus)` once from setup, after the I2C peripheral is ready.
+/// 3. Call `Poll(draw)` from the main loop.
 class Ssd1306 {
  private:
-  // Initiate a new I2C transfer task.
-  // Also serves as the DMA transfer completion callback function.
-  static void QueueNextXfer() noexcept;
+  // DMA transfer completion callback: advances `completed_txns_` and submits
+  // the next transfer, if any.
+  static void NextXfer() noexcept;
 
  public:
   using DrawFn = void (*)(u8g2_t&);
 
   /// @brief I2C DMA task type.
-  /// @note Needs to be passed when instantiating `I2cBus`.
-  using Task = I2cTaskXmit<&QueueNextXfer>;
+  using Task = I2cTaskXmit<&NextXfer>;
 
   Ssd1306() = delete;
 
-  /// @brief I2C DMA task object.
-  /// @note Needs to be passed when instantiating `I2cBus`.
+  /// @brief Returns the I2C DMA task object.
+  /// @note Pass it to the `I2cBus` constructor, then pass that bus to `Init()`:
+  /// \code{.cpp}
+  /// I2cBus<...> bus(..., Ssd1306::task(), ...);
+  /// Ssd1306::Init(bus);
+  /// \endcode
   [[nodiscard]] static Task& task() noexcept { return task_; }
 
   /// @brief Initializes u8g2 and sends the init sequence.
-  /// @param bus Bus that owns task(); used to drain during setup only.
+  /// @param bus `I2cBus` constructed with `task()`; used only to wait for setup
+  /// transfers.
   template <typename Bus>
   static void Init(Bus& bus) noexcept {
-    u8g2_Setup_ssd1306_128x64_noname_1(&u8g2_, U8G2_R0, ByteCb, u8x8_dummy_cb);
+    u8g2_Setup_ssd1306_i2c_128x64_noname_1(&u8g2_, U8G2_R0, ByteCb,
+                                           u8x8_dummy_cb);
     u8g2_SetI2CAddress(&u8g2_, kI2cAddress);
 
+    // Introduce a delay to allow the panel to power up.
     HAL_Delay(100);
 
-    // Add a comment here.
-    total_txns_ = 0;
-    buf_size_ = 0;
+    ResetQueue();
     u8g2_InitDisplay(&u8g2_);
     Drain(bus);
 
-    // Add a comment here.
-    total_txns_ = 0;
-    buf_size_ = 0;
+    ResetQueue();
     u8g2_SetPowerSave(&u8g2_, 0);
     Drain(bus);
   }
 
   /// @brief Draws one page and queues its transfers; returns immediately.
   /// @param draw Draws the complete screen; called eight times per frame.
+  /// @note Main loop only. Call `I2cBus::Poll()` separately.
   static void Poll(DrawFn draw) noexcept {
-    // Whether the next page to be drawn is the first page of a frame.
+    // True when the next page starts a new frame.
     static bool is_first_page = true;
 
-    // Need a comment here.
     if (completed_txns_ != total_txns_) return;
-
-    // Need a comment here.
-    if (is_first_page) {
-      u8g2_FirstPage(&u8g2_);
-    }
-
-    // Render the current page.
+    if (is_first_page) u8g2_FirstPage(&u8g2_);
     draw(u8g2_);
 
-    // Need a comment about u8g2_NextPage & ByteCb here.
-    // Need a comment about the following variable initialization here.
-    total_txns_ = 0;
-    buf_size_ = 0;
-    // Need a comment about u8g2_NextPage here.
-    // Once all pages have been sent, the next page will be the first page.
+    ResetQueue();
     is_first_page = u8g2_NextPage(&u8g2_) == 0;
-
-    // Need a comment about the following variable initialization here.
     completed_txns_ = 0;
-    // Queue the first transfer.
-    QueueNextXfer();
+    if (total_txns_ != 0) SubmitXfer(0);
   }
 
+  /// @brief Returns the u8g2 context for state-only configuration.
+  /// @note Use for calls that do not access the bus, such as `u8g2_SetFont()`.
+  /// Sending APIs (`SendBuffer`, `ClearDisplay`, `SetPowerSave`, ...) must not
+  /// be used.
   [[nodiscard]] static u8g2_t& gfx() noexcept { return u8g2_; }
 
  private:
-  // Need a comment about the following constant here.
-  static constexpr uint8_t kBufferSize = 140;
-  // Need a comment about the following constant here.
+  // Maximum wire bytes in one batch.
+  static constexpr uint8_t kWireBufferSize = 140;
+  // Maximum transfers in one batch.
+  // The init sequence uses all 16; a page uses 8.
   static constexpr uint8_t kMaxTransactions = 16;
-  // I2C address of the SSD1306 screen.
+  // 7-bit I2C address of the panel.
   static constexpr uint8_t kI2cAddress = 0x3D << 1;
 
-  // u8x8 byte callback: appends one transaction to buf_.
+  // u8x8 byte callback: appends one transfer to wire_buf_ and records its end.
   static uint8_t ByteCb(u8x8_t*, uint8_t msg, uint8_t arg_int,
                         void* arg_ptr) noexcept {
     switch (msg) {
       case U8X8_MSG_BYTE_SEND: {
-        if (buf_size_ + arg_int > kBufferSize) return 0;
+        if (buf_size_ + arg_int > kWireBufferSize) return 0;
         const auto* src = static_cast<const uint8_t*>(arg_ptr);
-        for (uint8_t i = 0; i < arg_int; ++i) buf_[buf_size_ + i] = src[i];
+        for (uint8_t i = 0; i < arg_int; ++i) wire_buf_[buf_size_ + i] = src[i];
         buf_size_ += arg_int;
         break;
       }
       case U8X8_MSG_BYTE_END_TRANSFER: {
         if (total_txns_ == kMaxTransactions) return 0;
-        end_[total_txns_++] = buf_size_;
+        xfer_end_[total_txns_++] = buf_size_;
         break;
       }
       default: {
@@ -116,36 +119,51 @@ class Ssd1306 {
     return 1;
   }
 
-  // Drains the I2C transfer tasks produced by one u8g2 call; setup-only.
+  // Clears the counters of the current batch before u8g2 fills them.
+  static void ResetQueue() noexcept {
+    total_txns_ = 0;
+    buf_size_ = 0;
+  }
+
+  // Submits transfer `index`; its bytes are [previous end, xfer_end_[index]).
+  // Precondition: index < total_txns_.
+  static void SubmitXfer(uint8_t index) noexcept {
+    const uint8_t begin = index == 0 ? 0 : xfer_end_[index - 1];
+    task_.Configure(kI2cAddress, wire_buf_.data() + begin,
+                    xfer_end_[index] - begin);
+    // Compiler barrier: publish the wire bytes, end offsets and task data
+    // before the task is marked pending.
+    asm volatile("" ::: "memory");
+    task_.Submit();
+  }
+
+  // Drains all transfers of the current batch; setup only.
   template <typename Bus>
   static void Drain(Bus& bus) noexcept {
     completed_txns_ = 0;
-    QueueNextXfer();
+    if (total_txns_ != 0) SubmitXfer(0);
     while (completed_txns_ != total_txns_) bus.Poll();
   }
 
-  // Total size of `buf_`.
+  // Wire bytes of the current page.
+  inline static etl::array<uint8_t, kWireBufferSize> wire_buf_{};
+  // Number of bytes written to `wire_buf_`.
   inline static uint8_t buf_size_ = 0;
-  // Total number of transactions.
+  // Number of transfers in the current batch.
   inline static uint8_t total_txns_ = 0;
-  // Number of completed transactions.
+  // End offset of each transfer in `wire_buf_`.
+  inline static etl::array<uint8_t, kMaxTransactions> xfer_end_{};
+  // Number of transfers completed.
   inline static volatile uint8_t completed_txns_ = 0;
-  // Need a comment here.
+  // DMA task used for all display transfers.
   inline static Task task_{};
-  // Need a comment here.
+  // u8g2 drawing and controller state.
   inline static u8g2_t u8g2_{};
-  // Need a comment here.
-  inline static etl::array<uint8_t, kBufferSize> buf_{};
-  // Need a comment here.
-  inline static etl::array<uint8_t, kMaxTransactions> end_{};
 };
 
-inline void Ssd1306::QueueNextXfer() noexcept {
+inline void Ssd1306::NextXfer() noexcept {
   if (++completed_txns_ == total_txns_) return;
-  const uint8_t begin = completed_txns_ == 0 ? 0 : end_[completed_txns_ - 1];
-  task_.Configure(kI2cAddress, buf_.data(), end_[completed_txns_] - begin);
-  task_.Submit();  // Always successful.
-  return;
+  SubmitXfer(completed_txns_);
 }
 
 }  // namespace app
