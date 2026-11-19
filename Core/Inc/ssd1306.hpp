@@ -41,7 +41,7 @@ class Ssd1306 {
   /// I2cBus<...> bus(..., Ssd1306::task(), ...);
   /// Ssd1306::Init(bus);
   /// \endcode
-  [[nodiscard]] static Task& task() noexcept { return task_; }
+  [[nodiscard]] static constexpr Task& task() noexcept { return task_; }
 
   /// @brief Initializes u8g2 and sends the init sequence.
   /// @param bus `I2cBus` constructed with `task()`; used only to wait for setup
@@ -162,8 +162,10 @@ class Ssd1306 {
 };
 
 inline void Ssd1306::NextXfer() noexcept {
-  if (++completed_txns_ == total_txns_) return;
-  SubmitXfer(completed_txns_);
+  const uint8_t cplt_txns = completed_txns_ + 1;
+  completed_txns_ = cplt_txns;
+  if (cplt_txns == total_txns_) return;
+  SubmitXfer(cplt_txns);
 }
 
 }  // namespace app

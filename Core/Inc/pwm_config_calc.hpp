@@ -25,7 +25,7 @@ using TickHz = etl::ratio<kClockHz, kPsc + 1>;
 
 // ARR giving the period closest to `kFreqHz`.
 template <uint32_t kClockHz, uint16_t kPsc, uint32_t kFreqHz>
-inline constexpr uint16_t kArrForFreqency = []() {
+inline constexpr uint16_t kArrForFreqency = [] {
   static_assert(kFreqHz > 0, "frequency must be positive");
   using FreqHz = etl::ratio<kFreqHz, 1>;
   using Counts = etl::ratio_divide<TickHz<kClockHz, kPsc>, FreqHz>;

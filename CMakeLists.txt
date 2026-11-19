@@ -13,7 +13,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
 # C++ Support
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -98,6 +98,15 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(u8g2)
 
+# Trim unused features from u8g2.
+target_compile_definitions(
+  u8g2
+  PUBLIC
+    U8G2_WITHOUT_CLIP_WINDOW_SUPPORT
+    U8G2_WITHOUT_FONT_ROTATION
+    U8G2_WITHOUT_UNICODE
+)
+
 # Link directories setup
 target_link_directories(
   ${CMAKE_PROJECT_NAME}
@@ -106,7 +115,8 @@ target_link_directories(
 )
 
 # Add sources to executable
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE Core/Src/main.cpp
+  Core/Src/i2c1.cpp)
 
 # Add include paths
 target_include_directories(

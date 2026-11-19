@@ -19,7 +19,7 @@ namespace internal_i2c {
 /// @brief Short busy-wait delay for bit-banged I2C timing.
 /// @note Approximately 6 us at 48 MHz; exact timing is not critical.
 inline void I2cBusDelay() noexcept {
-  for (volatile int i = 0; i < 50; ++i) __NOP();
+  for (int i = 0; i < 50; ++i) __NOP();
 }
 
 // Hard-code the pinout of I2cBusClear() to a single part, so fail fast.
@@ -226,7 +226,7 @@ class I2cBus {
   /// @param tasks Tasks to schedule; stored by reference and must outlive this
   /// object.
   /// @note Construct before entering the main loop.
-  I2cBus(I2C_HandleTypeDef* hi2c, Tasks&... tasks)
+  constexpr I2cBus(I2C_HandleTypeDef* hi2c, Tasks&... tasks)
       : hi2c_(hi2c), tasks_(tasks...) {}
 
   I2cBus(const I2cBus&) = delete;
