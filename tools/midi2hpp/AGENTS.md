@@ -28,6 +28,7 @@ midi2hpp.py 是一个工具，其用于将 MIDI 文件 (Standard MIDI File, SMF)
 3. 如遇 package 下载缓慢，请向用户索取代理或镜像源。
 4. 输出结果可能会被母项目编译，请尽可能减少 Flash 占用。
 5. 输出的头文件需参考 [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html)。
+6. 交付前，请先使用 black formatter 格式化一下。
 
 ## README.md
 
