@@ -2,10 +2,12 @@
 
 #include <cstdint>
 
+#include "buzzer.hpp"
 #include "error.hpp"
 #include "i2c1.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
+#include "midi_true_9503f03f.hpp"
 #include "music_player.hpp"
 #include "pwm.hpp"
 #include "ssd1306.hpp"
