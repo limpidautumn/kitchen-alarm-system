@@ -6,6 +6,7 @@
 #include "i2c1.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
+#include "music_player.hpp"
 #include "pwm.hpp"
 #include "ssd1306.hpp"
 #include "stm32f0xx_hal.h"
