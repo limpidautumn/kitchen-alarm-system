@@ -79,8 +79,17 @@ class MusicPlayer {
   /// @brief Rewinds to the first note.
   void Rewind() noexcept {
     note_index_ = 0;
-    // Reset `note_time_` if melody configured and non-empty; else zero.
-    note_time_ = note_count_ == 0 ? 0 : NoteDuration(0);
+    switch (state_.playback) {
+      case (Playback::kStopped):
+        // Reset `note_time_` if melody configured and non-empty; else zero.
+        note_time_ = note_count_ == 0 ? 0 : NoteDuration(0);
+        break;
+      case (Playback::kRunning):
+        // Set `note_time_` to the first note's end time and play it.
+        note_time_ = SerialTick<Tick>::Deadline(kNowFn(), NoteDuration(0));
+        Play(0);
+        break;
+    }
   }
 
   /// @brief Advances playback.
@@ -170,8 +179,8 @@ class MusicPlayer {
     if (note.pitch < 0) {
       StopPwm();
     } else {
-      pwm_.Apply(ConfigForPitch(note.pitch));
       StartPwm();
+      pwm_.Apply(ConfigForPitch(note.pitch));
     }
   }
 
