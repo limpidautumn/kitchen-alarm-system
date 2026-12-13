@@ -64,7 +64,11 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Compile options
 target_compile_options(
   ${CMAKE_PROJECT_NAME}
-  PRIVATE -Wall -Wextra -pedantic-errors -Werror
+  PRIVATE
+    # Fail on warnings in project sources.
+    "-Wall;-Wextra;-pedantic-errors;-Werror"
+    # Debug only: more debug info.
+    "$<$<CONFIG:Debug>:-g3>"
 )
 
 # Compile definitions

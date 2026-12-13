@@ -32,6 +32,7 @@ static void Loop() {
 
   Ssd1306::Poll([](u8g2_t&) {});
   i2c1::bus.Poll();
+  buzzer::player.Poll();
 }
 
 }  // namespace app
