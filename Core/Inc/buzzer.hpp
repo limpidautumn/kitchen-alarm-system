@@ -12,7 +12,7 @@ namespace internal {
 Pwm pwm{&htim14, TIM_CHANNEL_1};
 }
 
-MusicPlayer<HAL_GetTick, 6'000'000> player{internal::pwm};
+MusicPlayer<HAL_GetTick, 6'857'143> player{internal::pwm};
 
 }  // namespace app::buzzer
 

@@ -11,7 +11,8 @@ namespace app {
 //
 // Main-loop context only. CubeMX must configure the timer with preload enabled
 // (ARPE = 1 and OCxPE = 1), PWM mode 1 (OCxM = 110), and active-high output
-// polarity (CCxP = 0).
+// polarity (CCxP = 0). CubeMX must not enable any interrupts for this timer,
+// including update and capture/compare interrupts.
 class Pwm {
  public:
   struct Config {
@@ -40,8 +41,8 @@ class Pwm {
 
   // Writes ARR and CCR; does not start the timer.
   // Changes take effect on the next timer update.
-  // Start() resets both to 0, so call Apply(cfg) after Start() to set the
-  // desired period and duty cycle.
+  // Start() resets both, so call Apply(cfg) after Start() to set the desired
+  // period and duty cycle.
   void Apply(const Config& cfg) noexcept {
     __HAL_TIM_SET_AUTORELOAD(htim_, cfg.arr);
     __HAL_TIM_SET_COMPARE(htim_, channel_, cfg.ccr);
