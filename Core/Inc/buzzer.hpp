@@ -2,8 +2,8 @@
 #define APP_BUZZER_HPP_
 
 #include "music_player.hpp"
-#include "stm32f0xx_hal.h"
 #include "pwm.hpp"
+#include "stm32f0xx_hal.h"
 #include "tim.h"
 
 namespace app::buzzer {

@@ -15,7 +15,7 @@ namespace app {
 class Pwm {
  public:
   struct Config {
-    uint16_t arr = 0;  // Auto-reload value. Determines the PWM period.
+    uint16_t arr = 1;  // Auto-reload value. Determines the PWM period.
     uint16_t ccr = 0;  // Compare value. Determines the duty cycle.
   };
 
