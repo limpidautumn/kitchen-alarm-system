@@ -1,0 +1,33 @@
+diff --git a/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c b/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
+index e5ce5d9..ed983a8 100644
+--- a/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
++++ b/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
+@@ -2092,7 +2092,7 @@ HAL_StatusTypeDef HAL_I2C_Master_Transmit_DMA(I2C_HandleTypeDef *hi2c, uint16_t
+     else
+     {
+       /* Update Transfer ISR function pointer */
+-      hi2c->XferISR = I2C_Master_ISR_IT;
++      hi2c->XferISR = I2C_Master_ISR_DMA;
+ 
+       /* Send Slave Address */
+       /* Set NBYTES to write and generate START condition */
+@@ -6610,7 +6610,7 @@ static void I2C_ITError(I2C_HandleTypeDef *hi2c, uint32_t ErrorCode)
+ 
+     /* keep HAL_I2C_STATE_LISTEN if set */
+     hi2c->State         = HAL_I2C_STATE_LISTEN;
+-    hi2c->XferISR       = I2C_Slave_ISR_IT;
++    hi2c->XferISR       = NULL;
+   }
+   else
+   {
+@@ -7361,9 +7361,7 @@ static void I2C_Enable_IRQ(I2C_HandleTypeDef *hi2c, uint16_t InterruptRequest)
+ {
+   uint32_t tmpisr = 0U;
+ 
+-  if ((hi2c->XferISR != I2C_Master_ISR_DMA) && \
+-      (hi2c->XferISR != I2C_Slave_ISR_DMA) && \
+-      (hi2c->XferISR != I2C_Mem_ISR_DMA))
++  if (hi2c->XferISR != I2C_Master_ISR_DMA)
+   {
+     if ((InterruptRequest & I2C_XFER_LISTEN_IT) == I2C_XFER_LISTEN_IT)
+     {

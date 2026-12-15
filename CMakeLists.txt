@@ -82,6 +82,42 @@ target_compile_definitions(
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+# Build a patched HAL I2C driver (master-DMA-only) from the build tree.
+set(
+  HAL_I2C_SOURCE
+  ${CMAKE_CURRENT_SOURCE_DIR}/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
+)
+set(
+  HAL_I2C_PATCH
+  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/stm32f0xx_hal_i2c.patch
+)
+set(HAL_I2C_PATCHED_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/stm32f0xx_hal_i2c.c)
+find_program(PATCH_EXECUTABLE patch REQUIRED)
+# Apply the patch to the source file.
+execute_process(
+  COMMAND
+    ${PATCH_EXECUTABLE} --batch --forward --silent -p1 -o
+    ${HAL_I2C_PATCHED_SOURCE} -i ${HAL_I2C_PATCH} ${HAL_I2C_SOURCE}
+  RESULT_VARIABLE HAL_I2C_PATCH_RESULT
+)
+if(NOT HAL_I2C_PATCH_RESULT EQUAL 0)
+  message(FATAL_ERROR "Failed to patch HAL I2C driver")
+endif()
+# Exclude the source file from compilation.
+set_source_files_properties(
+  ${HAL_I2C_SOURCE}
+  TARGET_DIRECTORY STM32_Drivers
+  PROPERTIES HEADER_FILE_ONLY TRUE
+)
+# Add the patched file to the target.
+target_sources(STM32_Drivers PRIVATE ${HAL_I2C_PATCHED_SOURCE})
+# Add the source file and the patch to configure dependencies.
+set_property(
+  DIRECTORY
+  APPEND
+  PROPERTY CMAKE_CONFIGURE_DEPENDS ${HAL_I2C_SOURCE} ${HAL_I2C_PATCH}
+)
+
 include(FetchContent)
 
 # etl
