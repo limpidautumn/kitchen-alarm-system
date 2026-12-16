@@ -82,6 +82,47 @@ target_compile_definitions(
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+# Build patched HAL drivers from the build tree.
+set(HAL_DRIVER_REL_DIR Drivers/STM32F0xx_HAL_Driver)
+set(HAL_DRIVER_SOURCE_DIR ${CMAKE_SOURCE_DIR}/${HAL_DRIVER_REL_DIR})
+set(HAL_DRIVER_BUILD_DIR ${CMAKE_BINARY_DIR}/${HAL_DRIVER_REL_DIR})
+set(
+  HAL_PATCH_FILES
+  ${CMAKE_SOURCE_DIR}/cmake/patches/stm32f0xx_hal_i2c.patch
+  ${CMAKE_SOURCE_DIR}/cmake/patches/stm32f0xx_hal_tim.patch
+)
+# Copy the pristine HAL tree into the build tree, then patch it in place.
+file(COPY ${HAL_DRIVER_SOURCE_DIR}/ DESTINATION ${HAL_DRIVER_BUILD_DIR})
+find_program(PATCH_TOOL patch REQUIRED)
+foreach(patch_file IN LISTS HAL_PATCH_FILES)
+  execute_process(
+    COMMAND
+      ${PATCH_TOOL} -d ${CMAKE_BINARY_DIR} -p1 --batch --forward --silent -i
+      ${patch_file}
+    COMMAND_ERROR_IS_FATAL ANY
+  )
+endforeach()
+# Redirect STM32_Drivers from the source-tree HAL files to the patched copies.
+get_target_property(hal_driver_sources STM32_Drivers SOURCES)
+list(FILTER hal_driver_sources INCLUDE REGEX "^.*${HAL_DRIVER_REL_DIR}/")
+set_source_files_properties(
+  ${hal_driver_sources}
+  TARGET_DIRECTORY STM32_Drivers
+  PROPERTIES HEADER_FILE_ONLY TRUE
+)
+list(
+  TRANSFORM hal_driver_sources
+  REPLACE "^.*${HAL_DRIVER_REL_DIR}/" "${HAL_DRIVER_BUILD_DIR}/"
+  OUTPUT_VARIABLE hal_driver_build_sources
+)
+target_sources(STM32_Drivers PRIVATE ${hal_driver_build_sources})
+# Re-run CMake when a patch or a pristine HAL source file changes.
+set_property(
+  DIRECTORY
+  APPEND
+  PROPERTY CMAKE_CONFIGURE_DEPENDS ${HAL_PATCH_FILES} ${hal_driver_sources}
+)
+
 include(FetchContent)
 
 # etl

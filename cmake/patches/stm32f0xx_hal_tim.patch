@@ -1,0 +1,24 @@
+diff --git a/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_tim.c b/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_tim.c
+index 14808f1..922b25f 100644
+--- a/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_tim.c
++++ b/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_tim.c
+@@ -309,8 +309,7 @@ HAL_StatusTypeDef HAL_TIM_Base_Init(TIM_HandleTypeDef *htim)
+   htim->DMABurstState = HAL_DMA_BURST_STATE_READY;
+ 
+   /* Initialize the TIM channels state */
+-  TIM_CHANNEL_STATE_SET_ALL(htim, HAL_TIM_CHANNEL_STATE_READY);
+-  TIM_CHANNEL_N_STATE_SET_ALL(htim, HAL_TIM_CHANNEL_STATE_READY);
++  (htim)->ChannelState[0] = (HAL_TIM_CHANNEL_STATE_READY);
+ 
+   /* Initialize the TIM state*/
+   htim->State = HAL_TIM_STATE_READY;
+@@ -1358,8 +1357,7 @@ HAL_StatusTypeDef HAL_TIM_PWM_Init(TIM_HandleTypeDef *htim)
+   htim->DMABurstState = HAL_DMA_BURST_STATE_READY;
+ 
+   /* Initialize the TIM channels state */
+-  TIM_CHANNEL_STATE_SET_ALL(htim, HAL_TIM_CHANNEL_STATE_READY);
+-  TIM_CHANNEL_N_STATE_SET_ALL(htim, HAL_TIM_CHANNEL_STATE_READY);
++  (htim)->ChannelState[0] = (HAL_TIM_CHANNEL_STATE_READY);
+ 
+   /* Initialize the TIM state*/
+   htim->State = HAL_TIM_STATE_READY;

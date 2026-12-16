@@ -1,9 +1,10 @@
-#ifndef APP_PWM_HPP
-#define APP_PWM_HPP
+#ifndef APP_PWM_HPP_
+#define APP_PWM_HPP_
 
 #include <cstdint>
 
-#include "stm32f0xx_hal.h"
+#include "stm32f030x6.h"
+#include "tim_channel.hpp"
 
 namespace app {
 
@@ -13,6 +14,8 @@ namespace app {
 // (ARPE = 1 and OCxPE = 1), PWM mode 1 (OCxM = 110), and active-high output
 // polarity (CCxP = 0). CubeMX must not enable any interrupts for this timer,
 // including update and capture/compare interrupts.
+// kChannel: 0..3
+template <uintptr_t kTimerBase, TimChannel kChannel>
 class Pwm {
  public:
   struct Config {
@@ -20,37 +23,45 @@ class Pwm {
     uint16_t ccr = 0;  // Compare value. Determines the duty cycle.
   };
 
-  Pwm(TIM_HandleTypeDef* htim, uint32_t channel)
-      : htim_(htim), channel_(channel) {}
-
-  Pwm(const Pwm&) = delete;
-  Pwm& operator=(const Pwm&) = delete;
+  Pwm() = delete;
 
   // Starts the timer and forces the output low.
-  void Start() noexcept {
+  static void Start() noexcept {
     Apply({});
-    HAL_TIM_GenerateEvent(htim_, TIM_EVENTSOURCE_UPDATE);
-    HAL_TIM_PWM_Start(htim_, channel_);
+    Tim()->EGR = TIM_EGR_UG;
+    Tim()->CCER |= kCcxE;
+    Tim()->CR1 |= TIM_CR1_CEN;
   }
 
   // Stops the timer and forces the output low.
-  void Stop() noexcept {
-    HAL_TIM_PWM_Stop(htim_, channel_);
-    __HAL_TIM_SET_COMPARE(htim_, channel_, 0);
+  static void Stop() noexcept {
+    Tim()->CCER &= ~kCcxE;
+    Tim()->CR1 &= ~TIM_CR1_CEN;
+    Ccr() = 0;
   }
 
   // Writes ARR and CCR; does not start the timer.
   // Changes take effect on the next timer update.
   // Start() resets both, so call Apply(cfg) after Start() to set the desired
   // period and duty cycle.
-  void Apply(const Config& cfg) noexcept {
-    __HAL_TIM_SET_AUTORELOAD(htim_, cfg.arr);
-    __HAL_TIM_SET_COMPARE(htim_, channel_, cfg.ccr);
+  static void Apply(const Config& cfg) noexcept {
+    Tim()->ARR = cfg.arr;
+    Ccr() = cfg.ccr;
   }
 
  private:
-  TIM_HandleTypeDef* const htim_;
-  const uint32_t channel_;
+  static constexpr uint32_t kCcxE = 1 << (static_cast<uint32_t>(kChannel) * 4U);
+
+  [[nodiscard]] static TIM_TypeDef* Tim() noexcept {
+    return reinterpret_cast<TIM_TypeDef*>(kTimerBase);
+  }
+
+  [[nodiscard]] static volatile uint32_t& Ccr() noexcept {
+    if constexpr (kChannel == TimChannel::kCh1) return Tim()->CCR1;
+    if constexpr (kChannel == TimChannel::kCh2) return Tim()->CCR2;
+    if constexpr (kChannel == TimChannel::kCh3) return Tim()->CCR3;
+    if constexpr (kChannel == TimChannel::kCh4) return Tim()->CCR4;
+  }
 };
 
 }  // namespace app

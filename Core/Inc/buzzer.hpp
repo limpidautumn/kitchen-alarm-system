@@ -3,16 +3,17 @@
 
 #include "music_player.hpp"
 #include "pwm.hpp"
+#include "stm32f030x6.h"
 #include "stm32f0xx_hal.h"
-#include "tim.h"
+#include "tim_channel.hpp"
 
 namespace app::buzzer {
 
 namespace internal {
-Pwm pwm{&htim14, TIM_CHANNEL_1};
+using PwmType = Pwm<TIM14_BASE, TimChannel::kCh1>;
 }
 
-MusicPlayer<HAL_GetTick, 6'857'143> player{internal::pwm};
+MusicPlayer<HAL_GetTick, 6'857'143, internal::PwmType> player;
 
 }  // namespace app::buzzer
 
