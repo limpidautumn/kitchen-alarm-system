@@ -5,7 +5,6 @@
 
 #include "etl/array.h"
 #include "etl/type_traits.h"
-#include "pwm.hpp"
 #include "serial_tick.hpp"
 
 namespace app {
@@ -17,15 +16,13 @@ namespace app {
 /// @tparam kPwmTickHz PWM timer clock after its prescaler.
 /// @note Poll() must run at least once per half tick range; each note must be
 /// shorter than that.
-template <auto kNowFn, uint32_t kPwmTickHz>
+template <auto kNowFn, uint32_t kPwmTickHz, typename PwmType>
 class MusicPlayer {
  public:
   using Tick = etl::decay_t<decltype(kNowFn())>;
   static_assert(etl::is_unsigned_v<Tick>, "kNowFn must return unsigned ticks");
 
-  /// @param pwm PWM driver; must outlive the player.
-  explicit MusicPlayer(Pwm& pwm) noexcept : pwm_(pwm) {}
-
+  MusicPlayer() = default;
   MusicPlayer(const MusicPlayer&) = delete;
   MusicPlayer& operator=(const MusicPlayer&) = delete;
 
@@ -157,7 +154,8 @@ class MusicPlayer {
   /// @brief Converts a MIDI pitch to a 50% duty PWM period.
   /// @param pitch MIDI pitch, not rest.
   /// @note Out-of-range pitches are clamped.
-  [[nodiscard]] static Pwm::Config ConfigForPitch(int8_t pitch) noexcept {
+  [[nodiscard]] static typename PwmType::Config ConfigForPitch(
+      int8_t pitch) noexcept {
     const uint32_t pitch_u32 = static_cast<uint32_t>(pitch);
     const uint32_t octave = pitch_u32 / 12;
     const uint32_t semitone = pitch_u32 - octave * 12;
@@ -180,7 +178,7 @@ class MusicPlayer {
       StopPwm();
     } else {
       StartPwm();
-      pwm_.Apply(ConfigForPitch(note.pitch));
+      PwmType::Apply(ConfigForPitch(note.pitch));
     }
   }
 
@@ -188,7 +186,7 @@ class MusicPlayer {
   /// @note Idempotent: repeated calls are no-ops.
   void StartPwm() noexcept {
     if (state_.output_on == true) return;
-    pwm_.Start();
+    PwmType::Start();
     state_.output_on = true;
   }
 
@@ -196,11 +194,10 @@ class MusicPlayer {
   /// @note Idempotent: repeated calls are no-ops.
   void StopPwm() noexcept {
     if (state_.output_on == false) return;
-    pwm_.Stop();
+    PwmType::Stop();
     state_.output_on = false;
   }
 
-  Pwm& pwm_;
   ReadNoteFn read_note_ = nullptr;
   size_t note_count_ = 0;  ///< Number of notes; cannot be 0 while playing.
   size_t note_index_ = 0;  ///< Note playing.
