@@ -1,11 +1,14 @@
 #include "main.hpp"
 
+#include <etl/array.h>
+
 #include <cstdint>
 
 #include "buzzer.hpp"
 #include "error.hpp"
 #include "etl/string.h"
 #include "etl/string_stream.h"
+#include "etl/type_traits.h"
 #include "i2c1.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
@@ -28,20 +31,48 @@ namespace app {
 namespace {
 
 using Key2 = DebouncedDigitalInput<GPIOA_BASE, GPIO_PIN_4, 10'000>;
+using Enc = IncrementalEncoderInput<TIM3_BASE>;
+
+EncoderConfig enc_config{60, EncoderOverflowMethod::kWrap};
 
 bool key_2_last = 0;
 
-void Play() {
-  bool key_2_current = Key2::Read();
-  if (key_2_current == key_2_last) return;
+// void Play() {
+//   bool key_2_current = Key2::Read();
+//   if (key_2_current == key_2_last) return;
 
-  if (key_2_current == 0) {
-    buzzer::player.Start();
-  } else if (key_2_current == 1) {
-    buzzer::player.Pause();
-  }
+//   if (key_2_current == 0) {
+//     buzzer::player.Start();
+//   } else if (key_2_current == 1) {
+//     buzzer::player.Pause();
+//   }
 
-  key_2_last = key_2_current;
+//   key_2_last = key_2_current;
+// }
+
+template <auto M, typename T>
+T SubMod(T a, T b) {
+  static_assert(etl::is_unsigned_v<T>);
+  static_assert(M > 0);
+  constexpr T m = static_cast<T>(M);
+  assert(a < m && b < m);
+  const T d = a - b;
+  return (a >= b) ? d : d + m;
+}
+
+template <auto M, typename T>
+T AddMod(T a, T b) {
+  static_assert(etl::is_unsigned_v<T>);
+  static_assert(M > 0);
+  constexpr T m = static_cast<T>(M);
+  assert(a < m && b < m);
+  const T d = m - b;
+  return (a >= d) ? a - d : a + b;
+}
+
+inline etl::array<char, 3> FormatTwoDigits(auto value) {
+  return {static_cast<char>('0' + value / 10),
+          static_cast<char>('0' + value % 10), '\0'};
 }
 
 }  // namespace
@@ -53,36 +84,76 @@ static void Setup() {
 
   Ssd1306::Init(i2c1::bus);
   Key2::Setup();
-  buzzer::player.Configure<MidiUpTheHillDc97affa>(6);
+  // buzzer::player.Configure<MidiUpTheHillDc97affa>(6);
 
   key_2_last = Key2::Read();
+
+  Enc::Setup();
+  Enc::SetConfig(enc_config, 0);
 }
 
 static void Loop() {
   iwdg::Refresh();
 
   Ssd1306::Poll([](u8g2_t& g) {
-    static etl::string<64> buf;
-    static etl::string_stream ss(buf);
-    u8g2_SetFont(&g, u8g2_font_6x10_tr);
+    // Text
+    // static etl::string<64> buf;
+    // static etl::string_stream ss(buf);
+    // u8g2_SetFont(&g, u8g2_font_6x12_tr);
 
-    u8g2_DrawStr(&g, 0, 16, "Test");
+    // u8g2_DrawStr(&g, 0, 16, "Test");
 
     // buf.clear();
     // ss << Key2::Read();
     // u8g2_DrawStr(&g, 0, 32, buf.data());
 
-    buf.clear();
-    ss << __HAL_TIM_GET_AUTORELOAD(&htim14);
-    u8g2_DrawStr(&g, 0, 48, buf.data());
+    // buf.clear();
+    // ss << __HAL_TIM_GET_AUTORELOAD(&htim14);
+    // u8g2_DrawStr(&g, 0, 48, buf.data());
+
+    // buf.clear();
+    // ss << Enc::GetPosition();
+    // u8g2_DrawStr(&g, 0, 64, buf.data());
+
+    // Animation
+    constexpr uint16_t kCharWidth = 9 + 1;
+    constexpr uint16_t kCharHeight = 16;
+    constexpr uint16_t kSoWidth = 40;
+    constexpr uint16_t kSoHeight = 20;
+    constexpr uint16_t kSoMarginX = 5;
+    [[maybe_unused]] constexpr uint16_t kSoMarginY = 64 - kSoHeight * 3;
+    constexpr etl::array<etl::array<uint16_t, 2>, 3> kSoPos = [] {
+      etl::array<etl::array<uint16_t, 2>, 3> res;
+      constexpr uint16_t kCx = 128 - kSoMarginX - (kSoWidth / 2);
+      constexpr uint16_t kCy = 64 / 2;
+      for (int i = 0; i < 3; ++i) {
+        res[i][0] = kCx - kCharWidth;
+        res[i][1] = kCy + (i - 1) * kSoHeight + kCharHeight / 2;
+      }
+      return res;
+    }();
+
+    u8g2_SetFont(&g, u8g2_font_logisoso16_tn);
+    // u8g2_SetClipWindow(&g, 128 - kSoMarginX - kSoWidth, kSoMarginY,
+    //                    128 - kSoMarginX, 64 - kSoMarginY);
+
+    const uint16_t enc_pos = Enc::GetPosition();
+
+    u8g2_DrawStr(&g, kSoPos[0][0], kSoPos[0][1],
+                 FormatTwoDigits(SubMod<60>(enc_pos, uint16_t{1})).data());
+    u8g2_DrawStr(&g, kSoPos[1][0], kSoPos[1][1],
+                 FormatTwoDigits(enc_pos).data());
+    u8g2_DrawStr(&g, kSoPos[2][0], kSoPos[2][1],
+                 FormatTwoDigits(AddMod<60>(enc_pos, uint16_t{1})).data());
   });
 
   i2c1::bus.Poll();
   Key2::Poll();
 
-  buzzer::player.Poll();
+  // buzzer::player.Poll();
+  Enc::Poll();
 
-  Play();
+  // Play();
 }
 
 }  // namespace app
