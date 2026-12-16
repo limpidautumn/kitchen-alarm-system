@@ -4,6 +4,7 @@
 #include "music_player.hpp"
 #include "pwm.hpp"
 #include "stm32f030x6.h"
+#include "stm32f0xx_hal.h"
 #include "tim_channel.hpp"
 
 namespace app::buzzer {
