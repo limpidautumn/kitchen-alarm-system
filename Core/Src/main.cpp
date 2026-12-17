@@ -16,6 +16,7 @@
 #include "time_base.hpp"
 #include "u8g2.h"
 #include "weak_push_pull.hpp"
+#include "xbm.hpp"
 
 namespace app {
 

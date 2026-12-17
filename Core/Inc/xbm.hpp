@@ -1,0 +1,51 @@
+#ifndef APP_XBM_HPP_
+#define APP_XBM_HPP_
+
+#include <cstddef>
+#include <cstdint>
+
+#include "../Bitmap/icon_back.xbm"
+#include "../Bitmap/icon_forward.xbm"
+#include "../Bitmap/icon_info.xbm"
+#include "../Bitmap/icon_pause.xbm"
+#include "../Bitmap/icon_reset.xbm"
+#include "../Bitmap/icon_settings.xbm"
+#include "../Bitmap/icon_start.xbm"
+#include "../Bitmap/icon_timer.xbm"
+#include "etl/array.h"
+#include "etl/binary.h"
+#include "u8g2.h"
+
+namespace app {
+
+// X11 XBM view for u8g2.
+template <uint16_t kWidth, uint16_t kHeight>
+struct Xbm {
+  const uint8_t* bits;
+
+  void Draw(u8g2_t& gfx, uint16_t x, uint16_t y) const noexcept {
+    u8g2_DrawXBM(&gfx, x, y, kWidth, kHeight, bits);
+  }
+};
+
+namespace icons {
+
+inline constexpr Xbm<icon_forward_width, icon_forward_height> forward{
+    icon_forward_bits};
+inline constexpr Xbm<icon_back_width, icon_back_height> back{icon_back_bits};
+inline constexpr Xbm<icon_info_width, icon_info_height> info{icon_info_bits};
+inline constexpr Xbm<icon_pause_width, icon_pause_height> pause{
+    icon_pause_bits};
+inline constexpr Xbm<icon_reset_width, icon_reset_height> reset{
+    icon_reset_bits};
+inline constexpr Xbm<icon_settings_width, icon_settings_height> settings{
+    icon_settings_bits};
+inline constexpr Xbm<icon_start_width, icon_start_height> start{
+    icon_start_bits};
+inline constexpr Xbm<icon_timer_width, icon_timer_height> timer{
+    icon_timer_bits};
+
+}  // namespace icons
+}  // namespace app
+
+#endif  // APP_XBM_HPP_
