@@ -159,6 +159,15 @@ target_link_directories(
   # Add user defined library search paths
 )
 
+# # Collect .xbm files.
+# file(GLOB_RECURSE BITMAPS CONFIGURE_DEPENDS Core/Bitmap/*.xbm)
+
+# # Add sources to executable
+# target_sources(
+#   ${CMAKE_PROJECT_NAME}
+#   PRIVATE Core/Src/main.cpp Core/Src/i2c1.cpp ${BITMAPS}
+# )
+
 # Add sources to executable
 target_sources(
   ${CMAKE_PROJECT_NAME}
