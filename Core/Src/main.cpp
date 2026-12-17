@@ -39,6 +39,7 @@ namespace {
 
 using Key2 = DebouncedDigitalInput<GPIOA_BASE, GPIO_PIN_4, 10'000>;
 using Enc = IncrementalEncoderInput<TIM3_BASE>;
+using WaterSensor = DebouncedDigitalInput<GPIOA_BASE, GPIO_PIN_1, 10'000>;
 
 EncoderConfig enc_config{60, EncoderOverflowMethod::kWrap};
 
@@ -114,6 +115,7 @@ static void Setup() {
 
   Ssd1306::Init(i2c1::bus);
   Key2::Setup();
+  WaterSensor::Setup();
   buzzer::player.Configure<MidiUpTheHillDc97affa>(6);
 
   key_2_last = Key2::Read();
@@ -138,7 +140,7 @@ static void Loop() {
     u8g2_DrawStr(&g, 0, 32, buf.data());
 
     buf.clear();
-    ss << __HAL_TIM_GET_AUTORELOAD(&htim14);
+    ss << WaterSensor::Read();
     u8g2_DrawStr(&g, 0, 48, buf.data());
 
     buf.clear();
@@ -197,11 +199,15 @@ static void Loop() {
 
   i2c1::bus.Poll();
   Key2::Poll();
+  WaterSensor::Poll();
 
   buzzer::player.Poll();
   Enc::Poll();
 
   Play();
+
+  HAL_GPIO_WritePin(ALARM_TRIG_GPIO_Port, ALARM_TRIG_Pin,
+                    WaterSensor::Read() ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
 }  // namespace app
@@ -212,4 +218,5 @@ void AppLoop() { app::Loop(); }
 
 extern "C" void HAL_GPIO_EXTI_Callback(uint16_t pin) {
   app::Key2::HandleInterrupt(pin);
+  app::WaterSensor::HandleInterrupt(pin);
 }
