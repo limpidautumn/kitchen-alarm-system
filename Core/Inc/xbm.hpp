@@ -30,19 +30,19 @@ struct Xbm {
 
 namespace icons {
 
-inline constexpr Xbm<icon_forward_width, icon_forward_height> forward{
+inline constexpr Xbm<icon_forward_width, icon_forward_height> kForward{
     icon_forward_bits};
-inline constexpr Xbm<icon_back_width, icon_back_height> back{icon_back_bits};
-inline constexpr Xbm<icon_info_width, icon_info_height> info{icon_info_bits};
-inline constexpr Xbm<icon_pause_width, icon_pause_height> pause{
+inline constexpr Xbm<icon_back_width, icon_back_height> kBack{icon_back_bits};
+inline constexpr Xbm<icon_info_width, icon_info_height> kInfo{icon_info_bits};
+inline constexpr Xbm<icon_pause_width, icon_pause_height> kPause{
     icon_pause_bits};
-inline constexpr Xbm<icon_reset_width, icon_reset_height> reset{
+inline constexpr Xbm<icon_reset_width, icon_reset_height> kReset{
     icon_reset_bits};
-inline constexpr Xbm<icon_settings_width, icon_settings_height> settings{
+inline constexpr Xbm<icon_settings_width, icon_settings_height> kSettings{
     icon_settings_bits};
-inline constexpr Xbm<icon_start_width, icon_start_height> start{
+inline constexpr Xbm<icon_start_width, icon_start_height> kStart{
     icon_start_bits};
-inline constexpr Xbm<icon_timer_width, icon_timer_height> timer{
+inline constexpr Xbm<icon_timer_width, icon_timer_height> kTimer{
     icon_timer_bits};
 
 }  // namespace icons
