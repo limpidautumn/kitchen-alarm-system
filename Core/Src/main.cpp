@@ -3,11 +3,13 @@
 #include <cstdint>
 
 #include "buzzer.hpp"
+#include "devices.hpp"
 #include "error.hpp"
 #include "i2c1.hpp"
 #include "input.hpp"
 #include "iwdg.hpp"
 #include "midi_true_9503f03f.hpp"
+#include "midi_up_the_hill_dc97affa.hpp"
 #include "music_player.hpp"
 #include "pwm.hpp"
 #include "ssd1306.hpp"
@@ -25,12 +27,15 @@ static void Setup() {
   Error::Setup();
   TimeBase16::Setup();
 
+  devices::Setup();
   Ssd1306::Init(i2c1::bus);
+  buzzer::player.Configure<MidiUpTheHillDc97affa>(6);
 }
 
 static void Loop() {
   iwdg::Refresh();
 
+  devices::Poll();
   Ssd1306::Poll([](u8g2_t&) {});
   i2c1::bus.Poll();
   buzzer::player.Poll();
