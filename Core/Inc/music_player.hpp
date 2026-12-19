@@ -22,7 +22,7 @@ class MusicPlayer {
   using Tick = etl::decay_t<decltype(kNowFn())>;
   static_assert(etl::is_unsigned_v<Tick>, "kNowFn must return unsigned ticks");
 
-  MusicPlayer() = default;
+  constexpr MusicPlayer() = default;
   MusicPlayer(const MusicPlayer&) = delete;
   MusicPlayer& operator=(const MusicPlayer&) = delete;
 

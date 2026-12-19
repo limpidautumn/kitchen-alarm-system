@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "buzzer.hpp"
 #include "devices.hpp"
 #include "error.hpp"
 #include "etl/array.h"
@@ -827,11 +826,11 @@ void TimerExpireCb() noexcept {
   focus = Focus::kTimerStart;
   OnFocusChanged();
 
-  buzzer::player.Rewind();
-  buzzer::player.Start();
+  devices::buzzer.Rewind();
+  devices::buzzer.Start();
 }
 
-void DismissAlarm() noexcept { buzzer::player.Stop(); }
+void DismissAlarm() noexcept { devices::buzzer.Stop(); }
 
 }  // namespace
 

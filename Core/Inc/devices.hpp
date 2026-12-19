@@ -6,10 +6,13 @@
 
 #include "etl/array.h"
 #include "input.hpp"
+#include "music_player.hpp"
+#include "pwm.hpp"
 #include "stm32f030x6.h"
 #include "stm32f0xx_hal.h"
+#include "tim_channel.hpp"
 #include "ui.hpp"
-#include "weak_push_pull.hpp"
+#include "output.hpp"
 
 namespace app::devices {
 
@@ -20,7 +23,11 @@ using Key1 =
 using Key2 =
     DebouncedDigitalInput<GPIOA_BASE, GPIO_PIN_4, 10'000, ui::OnKey2Changed>;
 using Encoder = IncrementalEncoderInput<TIM3_BASE, ui::OnEncoderChanged>;
+
 using IndicatorLed = WeakPushPull<GPIOA_BASE, GPIO_PIN_5>;
+
+using BuzzerPwm = Pwm<TIM14_BASE, TimChannel::kCh1>;
+inline constinit MusicPlayer<HAL_GetTick, 6'857'143, BuzzerPwm> buzzer;
 
 void Setup() noexcept;
 void Poll() noexcept;

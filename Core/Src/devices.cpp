@@ -1,6 +1,7 @@
 #include "devices.hpp"
 
 #include "error.hpp"
+#include "midi_up_the_hill_dc97affa.hpp"
 
 namespace app::devices {
 
@@ -10,6 +11,7 @@ void Setup() noexcept {
   Key1::Setup();
   Key2::Setup();
   Encoder::Setup();
+  buzzer.Configure<MidiUpTheHillDc97affa>(6);
 }
 
 void Poll() noexcept {
@@ -18,6 +20,7 @@ void Poll() noexcept {
   Key1::Poll();
   Key2::Poll();
   Encoder::Poll();
+  buzzer.Poll();
 }
 
 namespace sensor {
