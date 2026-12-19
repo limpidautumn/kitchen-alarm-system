@@ -24,7 +24,10 @@ namespace app {
 /// @tparam kPin Single GPIO_PIN_x mask.
 /// @tparam kDebounceUs Debounce window in microseconds; must be at most
 /// UINT16_MAX / 2.
-template <uintptr_t kPortBase, uint16_t kPin, uint16_t kDebounceUs>
+/// @tparam kOnChange Optional no-argument callback invoked after a level
+/// change. Runs in the main-loop context.
+template <uintptr_t kPortBase, uint16_t kPin, uint16_t kDebounceUs,
+          auto kOnChange = nullptr>
 class DebouncedDigitalInput {
  public:
   static_assert(kPin != 0 && (kPin & (kPin - 1)) == 0,
@@ -32,6 +35,9 @@ class DebouncedDigitalInput {
   static_assert(kPin <= GPIO_PIN_15, "kPin must be a port pin");
   static_assert(kDebounceUs > 0 && kDebounceUs < 0x8000,
                 "debounce must fit the 16-bit microsecond time base");
+  static_assert(
+      kOnChange == nullptr || requires { kOnChange(); },
+      "kOnChange must be callable with no arguments");
 
   DebouncedDigitalInput() = delete;
 
@@ -62,7 +68,9 @@ class DebouncedDigitalInput {
       return;
     }
     // Sample is valid; commit the changes.
+    if (level == state_.stable) return;
     state_.stable = level;
+    NotifyChange();
   }
 
   /// @brief Records an edge. Call from HAL_GPIO_EXTI_Callback.
@@ -93,6 +101,11 @@ class DebouncedDigitalInput {
     return (reinterpret_cast<GPIO_TypeDef*>(kPortBase)->IDR & kPin) != 0;
   }
 
+  // Invokes kOnChange when configured.
+  static void NotifyChange() noexcept {
+    if constexpr (kOnChange != nullptr) kOnChange();
+  }
+
   static inline State state_{};
 };
 
@@ -118,9 +131,16 @@ struct EncoderConfig {
 /// @pre Call SetConfig(config, position) once before GetPosition().
 /// SetPosition() can then update it.
 /// @tparam kTimerBase Timer peripheral base address.
-template <uintptr_t kTimerBase>
+/// @tparam kOnChange Optional no-argument callback invoked after a position
+/// change. Runs in the main-loop context. Never called by SetConfig() and
+/// SetPosition().
+template <uintptr_t kTimerBase, auto kOnChange = nullptr>
 class IncrementalEncoderInput {
  public:
+  static_assert(
+      kOnChange == nullptr || requires { kOnChange(); },
+      "kOnChange must be callable with no arguments");
+
   IncrementalEncoderInput() = delete;
 
   /// @brief Starts the timer and latches CNT.
@@ -163,7 +183,9 @@ class IncrementalEncoderInput {
     uint16_t position = count - last_count_ + position_;
     last_count_ = count;
     HandleOverflow(position);
+    if (position == position_) return;
     position_ = position;
+    NotifyChange();
   }
 
  private:
@@ -172,6 +194,11 @@ class IncrementalEncoderInput {
   }
 
   [[nodiscard]] static uint16_t RawRead() noexcept { return Timer()->CNT; }
+
+  // Invokes kOnChange when configured.
+  static void NotifyChange() noexcept {
+    if constexpr (kOnChange != nullptr) kOnChange();
+  }
 
   /// @brief Adjusts a position value for encoder overflow.
   ///

@@ -13,7 +13,7 @@ namespace internal {
 using PwmType = Pwm<TIM14_BASE, TimChannel::kCh1>;
 }
 
-MusicPlayer<HAL_GetTick, 6'857'143, internal::PwmType> player;
+inline MusicPlayer<HAL_GetTick, 6'857'143, internal::PwmType> player;
 
 }  // namespace app::buzzer
 

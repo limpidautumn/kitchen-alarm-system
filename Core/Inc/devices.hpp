@@ -1,6 +1,10 @@
 #ifndef APP_DEVICES_HPP_
 #define APP_DEVICES_HPP_
 
+#include <cstddef>
+#include <cstdint>
+
+#include "etl/array.h"
 #include "input.hpp"
 #include "stm32f0xx_hal.h"
 
@@ -24,6 +28,9 @@ enum class ContactMode : uint8_t {
   kDisabled,  ///< Disabled
 };
 
+constexpr etl::array<ContactMode, 3> kContactModes{
+    ContactMode::kNo, ContactMode::kNc, ContactMode::kDisabled};
+
 /// @brief Contact mode used by `Read()`.
 /// @tparam T Sensor type.
 template <typename T>
@@ -39,18 +46,7 @@ enum class Status : uint8_t {
 /// @brief Reads sensor state and maps it to `Status`.
 /// @tparam Sensor Sensor type.
 template <typename Sensor>
-Status Read() {
-  switch (contact_mode<Sensor>) {
-    case ContactMode::kNo:
-      if (Sensor::Read() == true) return Status::kOk;
-      if (Sensor::Read() == false) return Status::kNg;
-    case ContactMode::kNc:
-      if (Sensor::Read() == false) return Status::kOk;
-      if (Sensor::Read() == true) return Status::kNg;
-    case ContactMode::kDisabled:
-      return Status::kDisabled;
-  }
-}
+Status Read() noexcept;
 
 }  // namespace sensor
 
