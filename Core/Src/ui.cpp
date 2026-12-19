@@ -831,24 +831,6 @@ void DrawCursor(u8g2_t& gfx) noexcept {
 
 }  // namespace cursor
 
-void RedirectEncoder() noexcept {
-  etl::apply(devices::Encoder::SetConfig, GetEncoderConfig());
-}
-
-void OnFocusChanged() noexcept {
-  RedirectEncoder();
-  cursor::RedirectCursor();
-}
-
-void TimerExpireCb() noexcept {
-  if (timer::timer.Running()) Error::Fatal();
-
-  focus = Focus::kTimerStart;
-  OnFocusChanged();
-
-  devices::buzzer::StartMusicPlayer();
-}
-
 namespace screensaver {
 
 // Inactivity before the display turns off, in milliseconds.
@@ -861,15 +843,42 @@ void Wake() noexcept {
 }
 
 void Poll() noexcept {
+  // Wake the screen if any sensor is NG, or if the timer has expired and melody
+  // is playing.
+  if (devices::sensor::Read<devices::WaterSensor>() ==
+          devices::sensor::Status::kNg ||
+      devices::sensor::Read<devices::SmokeSensor>() ==
+          devices::sensor::Status::kNg ||
+      devices::buzzer::IsPlayingMusic()) {
+    Wake();
+  }
+
+  // Turn off the screen when inactivity timeout expires.
   if (timeout.IsTimedOut()) Ssd1306::SetPowerSave(true);
 }
 
 }  // namespace screensaver
 
+/// @brief Handles focus refresh; may be triggered by internal events.
+void OnFocusChanged() noexcept {
+  etl::apply(devices::Encoder::SetConfig, GetEncoderConfig());
+  cursor::RedirectCursor();
+}
+
+/// @brief Handles user interaction via key or encoder; external events only.
 void OnInteraction() noexcept {
   devices::buzzer::StopMusicPlayer();
   devices::alarm::DismissAlarm();
   screensaver::Wake();
+}
+
+void TimerExpireCb() noexcept {
+  if (timer::timer.Running()) Error::Fatal();
+
+  focus = Focus::kTimerStart;
+  OnFocusChanged();
+
+  devices::buzzer::StartMusicPlayer();
 }
 
 }  // namespace

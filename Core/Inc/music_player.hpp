@@ -113,6 +113,11 @@ class MusicPlayer {
     if (note_index_ == note_count_) Stop();  // End reached; stops playback.
   }
 
+  /// @brief Returns true while playback is running.
+  [[nodiscard]] bool IsPlaying() const noexcept {
+    return state_.playback == Playback::kRunning;
+  }
+
  private:
   enum class Playback : uint8_t { kStopped, kRunning };
 

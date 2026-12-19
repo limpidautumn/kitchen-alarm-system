@@ -34,6 +34,11 @@ void StartMusicPlayer() noexcept;
 /// @brief Stops the music player; never touches an alarm-owned PWM.
 void StopMusicPlayer() noexcept;
 
+/// @brief Returns whether music is currently playing.
+/// @return true only while the music player is playing; false when stopped or
+/// when the alarm has taken over the buzzer.
+[[nodiscard]] bool IsPlayingMusic() noexcept;
+
 }  // namespace buzzer
 
 namespace sensor {

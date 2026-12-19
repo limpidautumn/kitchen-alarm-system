@@ -31,6 +31,8 @@ void StartMusicPlayer() noexcept {
 
 void StopMusicPlayer() noexcept { player.Stop(); }
 
+[[nodiscard]] bool IsPlayingMusic() noexcept { return player.IsPlaying(); }
+
 }  // namespace buzzer
 
 namespace sensor {
