@@ -27,7 +27,7 @@ class Smooth {
   // Starts at `value`.
   /// @brief Initializes position and target to @p value.
   /// @param value Initial and target position.
-  explicit Smooth(uint16_t value = 0) noexcept
+  constexpr explicit Smooth(uint16_t value = 0) noexcept
       : value_(static_cast<uint32_t>(value) << 16),
         target_(static_cast<uint32_t>(value) << 16) {}
 

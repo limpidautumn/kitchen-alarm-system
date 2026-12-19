@@ -21,7 +21,6 @@
 #include "dma.h"
 #include "i2c.h"
 #include "iwdg.h"
-#include "rtc.h"
 #include "tim.h"
 #include "gpio.h"
 
@@ -98,7 +97,6 @@ int main(void)
   MX_TIM3_Init();
   MX_TIM14_Init();
   MX_IWDG_Init();
-  MX_RTC_Init();
   MX_TIM16_Init();
   /* USER CODE BEGIN 2 */
 
@@ -157,9 +155,8 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
-  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_I2C1|RCC_PERIPHCLK_RTC;
+  PeriphClkInit.PeriphClockSelection = RCC_PERIPHCLK_I2C1;
   PeriphClkInit.I2c1ClockSelection = RCC_I2C1CLKSOURCE_HSI;
-  PeriphClkInit.RTCClockSelection = RCC_RTCCLKSOURCE_LSI;
   if (HAL_RCCEx_PeriphCLKConfig(&PeriphClkInit) != HAL_OK)
   {
     Error_Handler();

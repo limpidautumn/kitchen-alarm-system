@@ -10,6 +10,7 @@
 #include "etl/array.h"
 #include "etl/type_traits.h"
 #include "etl/utility.h"
+#include "font.hpp"
 #include "input.hpp"
 #include "serial_tick.hpp"
 #include "smooth.hpp"
@@ -164,7 +165,7 @@ void DrawIcon(u8g2_t& gfx) noexcept {
 /// @{
 constexpr uint16_t kTextX = kMenuIconX + kMenuIconWidth + 0;
 constexpr uint16_t kTextWidth = 58;
-constexpr const uint8_t* kTextFont = u8g2_font_7x13_tr;
+constexpr const uint8_t* kTextFont = u8g2_font_7x13_ui;
 constexpr uint16_t kTextGapX = 0;
 constexpr uint16_t kTextGapY = (kEntryHeight - 8) / 2;
 
@@ -483,7 +484,7 @@ void DrawIcon(u8g2_t& gfx) noexcept {
 /// @{
 constexpr uint16_t kTextX = kInfoIconXOnExpand + kInfoIconWidth;
 [[gnu::unused]] constexpr uint16_t kTextWidth = 78;
-constexpr const uint8_t* kTextFont = u8g2_font_7x13_tr;
+constexpr const uint8_t* kTextFont = u8g2_font_7x13_ui;
 constexpr uint16_t kTextGapX = 0;
 constexpr uint16_t kTextGapY = (kEntryHeight - 8) / 2;
 
@@ -562,7 +563,7 @@ using devices::sensor::kContactModeCount;
 template <typename T>
 ContactMode contact_mode_dirty = ContactMode::kCount;
 
-constexpr const uint8_t* kTextFont = u8g2_font_7x13_tr;
+constexpr const uint8_t* kTextFont = u8g2_font_7x13_ui;
 constexpr uint16_t kTextGapX = 0;
 constexpr uint16_t kTextGapY = (kEntryHeight - 8) / 2;
 
@@ -692,7 +693,7 @@ etl::tuple<EncoderConfig, uint16_t> GetEncoderConfig() noexcept {
 constexpr auto kCursorPosition =
     [] {
       using enum Focus;
-      etl::array<etl::array<uint16_t, 4>, kFocusCount> t;
+      etl::array<etl::array<uint8_t, 4>, kFocusCount> t;
       for (uint8_t i = 0; i < kFocusCount; ++i) {
         const auto f = static_cast<Focus>(i);
         auto& x = t[i][0];
@@ -808,7 +809,7 @@ constexpr auto kNowFn = HAL_GetTick;
 using TickType = etl::decay_t<decltype(kNowFn())>;
 constexpr TickType kAnimationDuration = 500;
 
-etl::array<Smooth<kNowFn, kAnimationDuration>, 4> cursor;
+constinit etl::array<Smooth<kNowFn, kAnimationDuration>, 4> cursor;
 
 void RedirectCursor() noexcept {
   for (size_t i = 0; i < 4; ++i) {
