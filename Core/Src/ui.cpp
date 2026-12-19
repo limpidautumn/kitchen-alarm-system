@@ -166,7 +166,7 @@ void DrawIcon(u8g2_t& gfx) noexcept {
 constexpr uint16_t kTextX = kMenuIconX + kMenuIconWidth + 0;
 constexpr uint16_t kTextWidth = 58;
 constexpr const uint8_t* kTextFont = u8g2_font_7x13_ui;
-constexpr uint16_t kTextGapX = 0;
+constexpr uint16_t kTextGapX = 0;  // Designed next to the icon.
 constexpr uint16_t kTextGapY = (kEntryHeight - 8) / 2;
 
 template <MenuIndex kEntry>
@@ -316,12 +316,13 @@ constexpr uint16_t kColY1 = kColY - kFontHeight / 3;
 constexpr uint16_t kColY2 = kColY + kFontHeight / 3;
 constexpr uint16_t kColR = 1;
 constexpr uint16_t kSecondsTextX = kColX + 6;
+constexpr uint16_t kCursorGapXY = 2;
 
 void DrawMinutes(u8g2_t& gfx) noexcept {
   constexpr uint16_t kY = kTextY + kFontHeight;
   u8g2_SetFont(&gfx, kTextFont);
   const uint32_t m = timer.MinutesPart();
-  u8g2_DrawGlyph(&gfx, kMinutesTextX, kY, m / 10);
+  u8g2_DrawGlyph(&gfx, kMinutesTextX, kY, '0' + m / 10);
   u8g2_DrawGlyph(&gfx, kMinutesTextX + kFontWidth, kY, '0' + m % 10);
 }
 
@@ -360,20 +361,20 @@ void DrawTimeRemaining(u8g2_t& gfx) noexcept {
 /// @name Controls
 /// @{
 constexpr uint16_t kControlsY = kScreenHeight - kIconWidth;
-constexpr uint16_t kPauseIconX = kScreenWidth / 2 - kIconWidth / 2;
+constexpr uint16_t kPauseX = kScreenWidth / 2 - kIconWidth / 2;
 constexpr uint16_t kControlsGapX = 10;
-constexpr uint16_t kResetIconX = kScreenWidth / 2 + kControlsGapX / 2;
-constexpr uint16_t kStartIconX = kResetIconX - kControlsGapX - kIconWidth;
+constexpr uint16_t kResetX = kScreenWidth / 2 + kControlsGapX / 2;
+constexpr uint16_t kStartX = kResetX - kControlsGapX - kIconWidth;
 
 void DrawControls(u8g2_t& gfx) noexcept {
   switch (PageOf(focus)) {
     using enum Page;
     case kTimer:
-      icons::kStart.Draw(gfx, kStartIconX, kControlsY);
-      icons::kReset.Draw(gfx, kResetIconX, kControlsY);
+      icons::kStart.Draw(gfx, kStartX + kIconGapXY, kControlsY + kIconGapXY);
+      icons::kReset.Draw(gfx, kResetX + kIconGapXY, kControlsY + kIconGapXY);
       break;
     case kRunningTimer:
-      icons::kPause.Draw(gfx, kPauseIconX, kControlsY);
+      icons::kPause.Draw(gfx, kPauseX + kIconGapXY, kControlsY + kIconGapXY);
       break;
     case kCount:
       Error::Fatal();
@@ -483,9 +484,9 @@ void DrawIcon(u8g2_t& gfx) noexcept {
 /// @name Status text
 /// @{
 constexpr uint16_t kTextX = kInfoIconXOnExpand + kInfoIconWidth;
-[[gnu::unused]] constexpr uint16_t kTextWidth = 78;
+[[gnu::unused]] constexpr uint16_t kTextWidth = 7 * 11;  // Overflow 1 pixel
 constexpr const uint8_t* kTextFont = u8g2_font_7x13_ui;
-constexpr uint16_t kTextGapX = 0;
+constexpr uint16_t kTextGapX = 2;
 constexpr uint16_t kTextGapY = (kEntryHeight - 8) / 2;
 
 template <SensorType kSensor>
@@ -499,25 +500,25 @@ void DrawText(u8g2_t& gfx) noexcept {
     case kWater:
       switch (devices::sensor::Read<devices::WaterSensor>()) {
         case kOk:
-          u8g2_DrawStr(&gfx, kX, kY, "Water: DRY");
+          u8g2_DrawStr(&gfx, kX, kY, "Water DRY  ");
           break;
         case kNg:
-          u8g2_DrawStr(&gfx, kX, kY, "Water: LEAK");
+          u8g2_DrawStr(&gfx, kX, kY, "Water LEAK ");
           break;
         case kDisabled:
-          u8g2_DrawStr(&gfx, kX, kY, "Water: DIS");
+          u8g2_DrawStr(&gfx, kX, kY, "Water DIS  ");
       }
       break;
     case kSmoke:
       switch (devices::sensor::Read<devices::SmokeSensor>()) {
         case kOk:
-          u8g2_DrawStr(&gfx, kX, kY, "Smoke: CLEAR");
+          u8g2_DrawStr(&gfx, kX, kY, "Smoke CLEAR");
           break;
         case kNg:
-          u8g2_DrawStr(&gfx, kX, kY, "Smoke: SMOKE");
+          u8g2_DrawStr(&gfx, kX, kY, "Smoke SMOKE");
           break;
         case kDisabled:
-          u8g2_DrawStr(&gfx, kX, kY, "Smoke: DIS");
+          u8g2_DrawStr(&gfx, kX, kY, "Smoke DIS  ");
       }
   }
 }
@@ -564,13 +565,13 @@ template <typename T>
 ContactMode contact_mode_dirty = ContactMode::kCount;
 
 constexpr const uint8_t* kTextFont = u8g2_font_7x13_ui;
-constexpr uint16_t kTextGapX = 0;
+constexpr uint16_t kTextGapX = 2;
 constexpr uint16_t kTextGapY = (kEntryHeight - 8) / 2;
 
 /// @name Configuration item text
 /// @{
 constexpr uint16_t kItemTextX = 30;
-[[gnu::unused]] constexpr uint16_t kItemTextWidth = 98;
+[[gnu::unused]] constexpr uint16_t kItemTextWidth = 7 * 12;
 
 template <Item kItem>
 void DrawItem(u8g2_t& gfx) noexcept {
@@ -589,8 +590,9 @@ void DrawItem(u8g2_t& gfx) noexcept {
 
 /// @name Configuration value text
 /// @{
-constexpr uint16_t kConfigTextWidth = 120;
-constexpr uint16_t kConfigTextX = (kScreenWidth - kConfigTextWidth) / 2;
+constexpr uint16_t kConfigTextWidth = 7 * 17;
+constexpr uint16_t kConfigTextX =
+    (kScreenWidth - kConfigTextWidth) / 2 - kTextGapX;
 
 template <Item kItem, typename T>
 void DrawConfig(u8g2_t& gfx) noexcept {
@@ -600,13 +602,13 @@ void DrawConfig(u8g2_t& gfx) noexcept {
   switch (contact_mode_dirty<T>) {
     using enum ContactMode;
     case kNo:
-      u8g2_DrawStr(&gfx, kX, kY, "-  Normally Open   -");
+      u8g2_DrawStr(&gfx, kX, kY, "  Normally Open  ");
       break;
     case kNc:
-      u8g2_DrawStr(&gfx, kX, kY, "- Normally Closed  -");
+      u8g2_DrawStr(&gfx, kX, kY, " Normally Closed ");
       break;
     case kDisabled:
-      u8g2_DrawStr(&gfx, kX, kY, "-     Disabled     -");
+      u8g2_DrawStr(&gfx, kX, kY, "    Disabled     ");
       break;
     case kCount:
       Error::Fatal();
@@ -721,25 +723,25 @@ constexpr auto kCursorPosition =
             y = kEntryY<1>;
             break;
           case kTimerStart:
-            x = timer::kStartIconX;
+            x = timer::kStartX;
             y = timer::kControlsY;
             break;
           case kTimerReset:
-            x = timer::kResetIconX;
+            x = timer::kResetX;
             y = timer::kControlsY;
             break;
           case kTimerMinutes:
           case kTimerMinuteAdjust:
-            x = timer::kMinutesTextX;
-            y = timer::kTextY;
+            x = timer::kMinutesTextX - timer::kCursorGapXY;
+            y = timer::kTextY - timer::kCursorGapXY;
             break;
           case kTimerSeconds:
           case kTimerSecondAdjust:
-            x = timer::kSecondsTextX;
-            y = timer::kTextY;
+            x = timer::kSecondsTextX - timer::kCursorGapXY;
+            y = timer::kTextY - timer::kCursorGapXY;
             break;
           case kRunningTimerPause:
-            x = timer::kPauseIconX;
+            x = timer::kPauseX;
             y = timer::kControlsY;
             break;
           case kSettingsWaterSensor:
@@ -780,17 +782,17 @@ constexpr auto kCursorPosition =
           case kTimerMinuteAdjust:
           case kTimerSeconds:
           case kTimerSecondAdjust:
-            w = timer::kTextWidth;
-            h = timer::kFontHeight;
+            w = timer::kTextWidth + 2 * timer::kCursorGapXY;
+            h = timer::kFontHeight + 2 * timer::kCursorGapXY;
             break;
           case kSettingsWaterSensor:
           case kSettingsSmokeSensor:
-            w = settings::kItemTextWidth;
+            w = settings::kItemTextWidth + 2 * settings::kTextGapX;
             h = kEntryHeight;
             break;
           case kSettingsWaterSensorConfigure:
           case kSettingsSmokeSensorConfigure:
-            w = settings::kConfigTextWidth;
+            w = settings::kConfigTextWidth + 2 * settings::kTextGapX;
             h = kEntryHeight;
             break;
           case kCount:

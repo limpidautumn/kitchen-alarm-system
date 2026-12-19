@@ -5,7 +5,7 @@
 字符集：
 
 ```text
- -:ACDEIKLMNORSTWYabdefgiklmnoprsty
+ ACDEIKLMNORSTWYabdefgiklmnoprsty
 ```
 
 映射文件位于 [ui-font.map](./ui-font.map)。
