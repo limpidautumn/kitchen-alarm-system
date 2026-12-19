@@ -677,7 +677,7 @@ etl::tuple<EncoderConfig, uint16_t> GetEncoderConfig() noexcept {
 constexpr auto kCursorPosition =
     [] {
       using enum Focus;
-      etl::array<etl::array<uint16_t, 4>, kFocusCount> t;
+      etl::array<etl::array<uint8_t, 4>, kFocusCount> t;
       for (uint8_t i = 0; i < kFocusCount; ++i) {
         const auto f = static_cast<Focus>(i);
         auto& x = t[i][0];
@@ -793,7 +793,7 @@ constexpr auto kNowFn = HAL_GetTick;
 using TickType = etl::decay_t<decltype(kNowFn())>;
 constexpr TickType kAnimationDuration = 500;
 
-etl::array<Smooth<kNowFn, kAnimationDuration>, 4> cursor;
+constinit etl::array<Smooth<kNowFn, kAnimationDuration>, 4> cursor;
 
 void RedirectCursor() noexcept {
   for (size_t i = 0; i < 4; ++i) {
