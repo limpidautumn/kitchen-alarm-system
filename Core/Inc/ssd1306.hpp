@@ -64,6 +64,10 @@ class Ssd1306 {
     Drain(bus);
   }
 
+  /// @brief Requests display on/off; applied at the next frame boundary.
+  /// @note Main loop only.
+  static void SetPowerSave(bool save) noexcept { power_save_ = save; }
+
   /// @brief Draws one page and queues its transfers; returns immediately.
   /// @param draw Draws the complete screen; called eight times per frame.
   /// @note Main loop only. Call `I2cBus::Poll()` separately.
@@ -72,6 +76,16 @@ class Ssd1306 {
     static bool is_first_page = true;
 
     if (completed_txns_ != total_txns_) return;
+    if (power_save_ != is_power_saving_) {
+      ResetQueue();
+      u8g2_SetPowerSave(&u8g2_, power_save_);
+      is_power_saving_ = power_save_;
+      is_first_page = true;
+      completed_txns_ = 0;
+      if (total_txns_ != 0) SubmitXfer(0);
+      return;
+    }
+    if (is_power_saving_) return;
     if (is_first_page) u8g2_FirstPage(&u8g2_);
     draw(u8g2_);
 
@@ -159,6 +173,10 @@ class Ssd1306 {
   inline static Task task_{};
   // u8g2 drawing and controller state.
   inline static u8g2_t u8g2_{};
+  // Requested display power state (true means off).
+  inline static bool power_save_ = false;
+  // Applied display power state (true means off).
+  inline static bool is_power_saving_ = false;
 };
 
 inline void Ssd1306::NextXfer() noexcept {

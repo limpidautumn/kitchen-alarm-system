@@ -14,6 +14,7 @@
 #include "input.hpp"
 #include "serial_tick.hpp"
 #include "smooth.hpp"
+#include "ssd1306.hpp"
 #include "stm32f0xx_hal.h"
 #include "u8g2.h"
 #include "xbm.hpp"
@@ -23,7 +24,7 @@ namespace app::ui {
 namespace {
 
 void TimerExpireCb() noexcept;
-void DismissAlarm() noexcept;
+void OnInteraction() noexcept;
 etl::tuple<EncoderConfig, uint16_t> GetEncoderConfig() noexcept;
 
 constexpr uint16_t kScreenWidth = 128;
@@ -849,21 +850,41 @@ void TimerExpireCb() noexcept {
   devices::buzzer.Start();
 }
 
-void DismissAlarm() noexcept {
+namespace screensaver {
+
+// Inactivity before the display turns off, in milliseconds.
+constexpr uint32_t kTimeoutMs = 30'000;
+TimeoutChecker<HAL_GetTick, kTimeoutMs> timeout;
+
+void Wake() noexcept {
+  timeout.Reset();
+  Ssd1306::SetPowerSave(false);
+}
+
+void Poll() noexcept {
+  if (timeout.IsTimedOut()) Ssd1306::SetPowerSave(true);
+}
+
+}  // namespace screensaver
+
+void OnInteraction() noexcept {
   devices::buzzer.Stop();
   devices::alarm::DismissAlarm();
+  screensaver::Wake();
 }
 
 }  // namespace
 
 void Setup() noexcept {
   settings::Setup();
+  OnInteraction();
   OnFocusChanged();
 }
 
 void Poll() noexcept {
   cursor::Poll();
   timer::timer.Poll();
+  screensaver::Poll();
 }
 
 void DrawUi(u8g2_t& gfx) noexcept {
@@ -877,13 +898,13 @@ void DrawUi(u8g2_t& gfx) noexcept {
 void OnKey1Changed() noexcept {
   if (devices::Key1::Read() == true) return;
   // Key pressed
-  DismissAlarm();
+  OnInteraction();
 }
 
 void OnKey2Changed() noexcept {
   if (devices::Key2::Read() == true) return;
   // Key pressed
-  DismissAlarm();
+  OnInteraction();
 
   using enum Focus;
   switch (focus) {
@@ -956,7 +977,7 @@ void OnKey2Changed() noexcept {
 }
 
 void OnEncoderChanged() noexcept {
-  DismissAlarm();
+  OnInteraction();
   using enum Page;
   switch (PageOf(focus)) {
     case kMenu:
