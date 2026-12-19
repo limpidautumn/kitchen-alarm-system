@@ -846,8 +846,7 @@ void TimerExpireCb() noexcept {
   focus = Focus::kTimerStart;
   OnFocusChanged();
 
-  devices::buzzer.Rewind();
-  devices::buzzer.Start();
+  devices::buzzer::StartMusicPlayer();
 }
 
 namespace screensaver {
@@ -868,7 +867,7 @@ void Poll() noexcept {
 }  // namespace screensaver
 
 void OnInteraction() noexcept {
-  devices::buzzer.Stop();
+  devices::buzzer::StopMusicPlayer();
   devices::alarm::DismissAlarm();
   screensaver::Wake();
 }

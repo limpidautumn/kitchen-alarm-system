@@ -4,15 +4,10 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "etl/array.h"
 #include "input.hpp"
-#include "music_player.hpp"
 #include "output.hpp"
-#include "pwm.hpp"
 #include "stm32f030x6.h"
 #include "stm32f0xx_hal.h"
-#include "tim_channel.hpp"
-#include "timeout_checker.hpp"
 #include "ui.hpp"
 
 namespace app::devices {
@@ -28,11 +23,18 @@ using Encoder = IncrementalEncoderInput<TIM3_BASE, ui::OnEncoderChanged>;
 using IndicatorLed = WeakPushPull<GPIOA_BASE, GPIO_PIN_5>;
 using Alarm = PushPull<GPIOA_BASE, GPIO_PIN_3>;
 
-using BuzzerPwm = Pwm<TIM14_BASE, TimChannel::kCh1>;
-inline constinit MusicPlayer<HAL_GetTick, 6'857'143, BuzzerPwm> buzzer;
-
 void Setup() noexcept;
 void Poll() noexcept;
+
+namespace buzzer {
+
+/// @brief Restarts the melody; ignored while the alarm owns the buzzer.
+void StartMusicPlayer() noexcept;
+
+/// @brief Stops the music player; never touches an alarm-owned PWM.
+void StopMusicPlayer() noexcept;
+
+}  // namespace buzzer
 
 namespace sensor {
 

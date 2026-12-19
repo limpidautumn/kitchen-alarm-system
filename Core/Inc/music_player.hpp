@@ -14,6 +14,10 @@ namespace app {
 /// Main-loop only.
 /// @tparam kNowFn Time base; `tick_length` uses its units.
 /// @tparam kPwmTickHz PWM timer clock after its prescaler.
+/// @tparam PwmType PWM output. Contract: only the player may operate it while
+/// running (Start() to Pause()/Stop()); while stopped (after Pause()/Stop(),
+/// before the next Start()), the player does not operate it; it must be off
+/// when Start() begins playback.
 /// @note Poll() must run at least once per half tick range; each note must be
 /// shorter than that.
 template <auto kNowFn, uint32_t kPwmTickHz, typename PwmType>
