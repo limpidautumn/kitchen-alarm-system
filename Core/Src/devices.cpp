@@ -1,5 +1,7 @@
 #include "devices.hpp"
 
+#include "error.hpp"
+
 namespace app::devices {
 
 void Setup() noexcept {
@@ -22,16 +24,22 @@ namespace sensor {
 
 template <typename Sensor>
 Status Read() noexcept {
+  using enum ContactMode;
   switch (contact_mode<Sensor>) {
-    case ContactMode::kNo:
+    case kNo:
       if (Sensor::Read() == true) return Status::kOk;
       if (Sensor::Read() == false) return Status::kNg;
-    case ContactMode::kNc:
+      __builtin_unreachable();
+    case kNc:
       if (Sensor::Read() == false) return Status::kOk;
       if (Sensor::Read() == true) return Status::kNg;
-    case ContactMode::kDisabled:
+      __builtin_unreachable();
+    case kDisabled:
       return Status::kDisabled;
+    case kCount:
+      Error::Fatal();
   }
+  __builtin_unreachable();
 }
 
 template Status Read<WaterSensor>() noexcept;

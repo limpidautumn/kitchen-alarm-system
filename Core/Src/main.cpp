@@ -17,6 +17,7 @@
 #include "stm32f0xx_hal_i2c.h"
 #include "time_base.hpp"
 #include "u8g2.h"
+#include "ui.hpp"
 #include "weak_push_pull.hpp"
 #include "xbm.hpp"
 
@@ -30,15 +31,17 @@ static void Setup() {
   devices::Setup();
   Ssd1306::Init(i2c1::bus);
   buzzer::player.Configure<MidiUpTheHillDc97affa>(6);
+  ui::Setup();
 }
 
 static void Loop() {
   iwdg::Refresh();
 
   devices::Poll();
-  Ssd1306::Poll([](u8g2_t&) {});
+  Ssd1306::Poll(ui::DrawUi);
   i2c1::bus.Poll();
   buzzer::player.Poll();
+  ui::Poll();
 }
 
 }  // namespace app

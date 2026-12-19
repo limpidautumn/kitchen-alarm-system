@@ -162,7 +162,11 @@ target_link_directories(
 # Add sources to executable
 target_sources(
   ${CMAKE_PROJECT_NAME}
-  PRIVATE Core/Src/main.cpp Core/Src/i2c1.cpp Core/Src/devices.cpp
+  PRIVATE
+    Core/Src/main.cpp
+    Core/Src/i2c1.cpp
+    Core/Src/devices.cpp
+    Core/Src/ui.cpp
 )
 
 # Add include paths
