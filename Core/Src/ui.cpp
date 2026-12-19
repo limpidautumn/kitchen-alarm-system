@@ -269,6 +269,7 @@ class Timer {
     const uint32_t now = HAL_GetTick();
     if (SerialTick<uint32_t>::HasReached(now, target_time)) {
       is_running = false;
+      remaining_time = 0;  // Clear to zero to avoid remaining when stuck.
       kTimeoutCb();
       return;
     }
@@ -413,7 +414,7 @@ namespace info {
 enum class SensorType : uint8_t { kWater = 0, kSmoke };
 enum class State : uint8_t { kExpanded, kCollapsed };
 
-/// @name Status icon
+/// @name Status icon and flash indicator
 /// @{
 constexpr uint16_t kInfoIconXOnExpand = 30;
 constexpr uint16_t kInfoIconXOnCollapse = kScreenWidth - kIconWidth;
@@ -430,6 +431,19 @@ constexpr uint16_t kInfoIconX = [] {
 }();
 
 template <SensorType kSensor, State kState>
+void DrawFlashIndicator(u8g2_t& gfx) noexcept {
+  constexpr uint16_t kX = kInfoIconX<kState>;
+  constexpr uint16_t kY = kEntryY<kSensor>;
+  constexpr uint16_t kWidth = kIconWidth;
+
+  if (devices::alarm::IsFlashSyncLightOn()) {
+    u8g2_SetDrawColor(&gfx, 2);
+    u8g2_DrawBox(&gfx, kX, kY, kWidth, kWidth);
+    u8g2_SetDrawColor(&gfx, 1);
+  }
+}
+
+template <SensorType kSensor, State kState>
 void DrawIcon(u8g2_t& gfx) noexcept {
   constexpr uint16_t kX = kInfoIconX<kState> + kIconGapXY;
   constexpr uint16_t kY = kEntryY<kSensor> + kIconGapXY;
@@ -443,6 +457,7 @@ void DrawIcon(u8g2_t& gfx) noexcept {
           break;
         case kNg:
           icons::kWaterNg.Draw(gfx, kX, kY);
+          DrawFlashIndicator<kSensor, kState>(gfx);
           break;
         case kDisabled:
           icons::kDisabled.Draw(gfx, kX, kY);
@@ -455,6 +470,7 @@ void DrawIcon(u8g2_t& gfx) noexcept {
           break;
         case kNg:
           icons::kSmokeNg.Draw(gfx, kX, kY);
+          DrawFlashIndicator<kSensor, kState>(gfx);
           break;
         case kDisabled:
           icons::kDisabled.Draw(gfx, kX, kY);
@@ -830,7 +846,10 @@ void TimerExpireCb() noexcept {
   devices::buzzer.Start();
 }
 
-void DismissAlarm() noexcept { devices::buzzer.Stop(); }
+void DismissAlarm() noexcept {
+  devices::buzzer.Stop();
+  devices::alarm::DismissAlarm();
+}
 
 }  // namespace
 

@@ -37,6 +37,7 @@ namespace alarm {
 namespace {
 
 struct Status {
+  bool is_no_good : 1 = false;
   bool is_alarming : 1 = false;
   bool is_light_on : 1 = false;
 } status;
@@ -47,13 +48,15 @@ TimeoutChecker<HAL_GetTick, kFlashCycleMs / 2> timeout_checker;
 }  // namespace
 
 bool IsAlarming() noexcept { return status.is_alarming; }
-void DismissAlarm() noexcept { Alarm::Write(0); }
+void DismissAlarm() noexcept { status.is_alarming = false; }
 bool IsFlashSyncLightOn() noexcept { return status.is_light_on; }
 
 void Poll() noexcept {
   if (sensor::Read<WaterSensor>() == sensor::Status::kNg ||
       sensor::Read<SmokeSensor>() == sensor::Status::kNg) {
-    if (status.is_alarming == false) {
+    if (status.is_no_good == false) {
+      status.is_no_good = true;
+      status.is_alarming = true;
       status.is_light_on = true;
       timeout_checker.Reset();
     }
@@ -62,6 +65,7 @@ void Poll() noexcept {
       timeout_checker.Reset();
     }
   } else {
+    status.is_no_good = false;
     status.is_alarming = false;
     status.is_light_on = false;
   }
