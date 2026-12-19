@@ -7,12 +7,13 @@
 #include "etl/array.h"
 #include "input.hpp"
 #include "music_player.hpp"
+#include "output.hpp"
 #include "pwm.hpp"
 #include "stm32f030x6.h"
 #include "stm32f0xx_hal.h"
 #include "tim_channel.hpp"
+#include "timeout_checker.hpp"
 #include "ui.hpp"
-#include "output.hpp"
 
 namespace app::devices {
 
@@ -25,6 +26,7 @@ using Key2 =
 using Encoder = IncrementalEncoderInput<TIM3_BASE, ui::OnEncoderChanged>;
 
 using IndicatorLed = WeakPushPull<GPIOA_BASE, GPIO_PIN_5>;
+using Alarm = PushPull<GPIOA_BASE, GPIO_PIN_3>;
 
 using BuzzerPwm = Pwm<TIM14_BASE, TimChannel::kCh1>;
 inline constinit MusicPlayer<HAL_GetTick, 6'857'143, BuzzerPwm> buzzer;
@@ -62,6 +64,31 @@ template <typename Sensor>
 Status Read() noexcept;
 
 }  // namespace sensor
+
+namespace alarm {
+
+bool IsAlarming() noexcept;
+void DismissAlarm() noexcept;
+
+bool IsFlashSyncLightOn() noexcept;
+
+// class FlashSync {
+//  public:
+//   FlashSync() = delete;
+//   static bool IsLightOn() const noexcept { return is_light_on; }
+//   static void Poll() noexcept;
+
+//  private:
+//   struct Status {
+//     bool is_flashing : 1 = false;
+//     bool is_light_on : 1 = false;
+//   };
+//   static constexpr uint32_t kFlashCycleMs = 1000;
+//   static Status status;
+//   static TimeoutChecker<HAL_GetTick, kFlashCycleMs / 2> timeout_checker;
+// }
+
+}  // namespace alarm
 
 }  // namespace app::devices
 

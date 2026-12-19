@@ -5,24 +5,6 @@
 
 namespace app::devices {
 
-void Setup() noexcept {
-  WaterSensor::Setup();
-  SmokeSensor::Setup();
-  Key1::Setup();
-  Key2::Setup();
-  Encoder::Setup();
-  buzzer.Configure<MidiUpTheHillDc97affa>(6);
-}
-
-void Poll() noexcept {
-  WaterSensor::Poll();
-  SmokeSensor::Poll();
-  Key1::Poll();
-  Key2::Poll();
-  Encoder::Poll();
-  buzzer.Poll();
-}
-
 namespace sensor {
 
 template <typename Sensor>
@@ -49,6 +31,65 @@ template Status Read<WaterSensor>() noexcept;
 template Status Read<SmokeSensor>() noexcept;
 
 }  // namespace sensor
+
+namespace alarm {
+
+namespace {
+
+struct Status {
+  bool is_alarming : 1 = false;
+  bool is_light_on : 1 = false;
+} status;
+
+constexpr uint32_t kFlashCycleMs = 1000;
+TimeoutChecker<HAL_GetTick, kFlashCycleMs / 2> timeout_checker;
+
+}  // namespace
+
+bool IsAlarming() noexcept { return status.is_alarming; }
+void DismissAlarm() noexcept { Alarm::Write(0); }
+bool IsFlashSyncLightOn() noexcept { return status.is_light_on; }
+
+void Poll() noexcept {
+  if (sensor::Read<WaterSensor>() == sensor::Status::kNg ||
+      sensor::Read<SmokeSensor>() == sensor::Status::kNg) {
+    if (status.is_alarming == false) {
+      status.is_light_on = true;
+      timeout_checker.Reset();
+    }
+    if (timeout_checker.IsTimedOut()) {
+      status.is_light_on = !status.is_light_on;
+      timeout_checker.Reset();
+    }
+  } else {
+    status.is_alarming = false;
+    status.is_light_on = false;
+  }
+
+  Alarm::Write(status.is_alarming);
+}
+
+}  // namespace alarm
+
+void Setup() noexcept {
+  WaterSensor::Setup();
+  SmokeSensor::Setup();
+  Key1::Setup();
+  Key2::Setup();
+  Encoder::Setup();
+  buzzer.Configure<MidiUpTheHillDc97affa>(6);
+}
+
+void Poll() noexcept {
+  WaterSensor::Poll();
+  SmokeSensor::Poll();
+  Key1::Poll();
+  Key2::Poll();
+  Encoder::Poll();
+  buzzer.Poll();
+  alarm::Poll();
+  IndicatorLed::Write(alarm::IsFlashSyncLightOn());
+}
 
 }  // namespace app::devices
 
