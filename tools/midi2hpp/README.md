@@ -1,13 +1,13 @@
 # midi2hpp
 
-单钢琴轨 MIDI 转 C++ 头文件，用于蜂鸣器。
+Converts a single-piano-track MIDI file to a C++ header file for buzzer playback.
 
-- 输入：仅一个钢琴音轨；复音只保留最高音。
-- 输出：一份 C++17 头文件 `kNotes[]`，每项为 `{duration_tick, pitch}`。`pitch` 是 MIDI 音高，`-1` 表示休止符。`duration_tick` 四舍五入且至少为 1；相邻同音合并，小于 5 ms 的间隙并入前音。每首歌独立 class。
-- 参数：`x` 秒为 1 tick；`t` 为 tick 类型，可选 `uint8_t` / `uint16_t` / `uint32_t` / `uint64_t`。
+- Input: one piano track only; for polyphony, keep only the highest note.
+- Output: a C++17 header file with `kNotes[]`, where each entry is `{duration_tick, pitch}`. `pitch` is the MIDI note number; `-1` is a rest. `duration_tick` is rounded and at least 1; adjacent identical pitches are merged, and gaps shorter than 5 ms are merged into the preceding note. Each song gets its own class.
+- Parameters: `x` is the duration of one tick in seconds; `t` is the tick type, one of `uint8_t` / `uint16_t` / `uint32_t` / `uint64_t`.
 
-用法：
+Usage:
 ```bash
 midi2hpp.py in.mid out.hpp -n TruE -x 0.013 -t uint8_t
-midi2hpp.py  # 交互输入
+midi2hpp.py  # interactive input
 ```

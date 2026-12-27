@@ -2,42 +2,40 @@
 
 ## midi2hpp.py
 
-midi2hpp.py 是一个工具，其用于将 MIDI 文件 (Standard MIDI File, SMF) 的旋律提取成一个 C++ 头文件，被用于蜂鸣器播放声音。
+midi2hpp.py is a tool that extracts the melody from a MIDI file (Standard MIDI File, SMF) into a C++ header file used for buzzer playback.
 
-程序会按顺序提取 `(duration_tick, pitch)`，表示在接下来的 `duration_tick` 个 tick 中，蜂鸣器音高需要被配置为 `pitch`。需要由用户明确 tick 与时间的关联 (一个正实数比例)，以及 tick 存储时的数据类型；工具需要检查数据溢出。pitch 使用 MIDI Note Number 记录；特别地，-1 为休止符。
+The program extracts `(duration_tick, pitch)` in order, meaning that for the next `duration_tick` ticks, the buzzer pitch must be set to `pitch`. The user must explicitly specify the relationship between ticks and time (a positive real ratio) and the data type used to store ticks; the tool must check for data overflow. `pitch` is recorded as a MIDI Note Number; in particular, `-1` is a rest.
 
-由用户明确歌曲名称。
+The user must specify the song name.
 
-对歌曲名称做处理，合成标识符 (song ID)：先将大写字母转成小写字母；然后只保留小写字母 (lowercase letters, 'A'-'Z', 'a'-'z') 及数字 (digits, '0'-'9')，其余连续字符整体替换为一个下划线 (underscore, '_')，再移除末尾下划线；最后在末尾添加一个下划线，拼接上原名称小写十六进制 SHA-1 哈希值的前 8 位。
+Process the song name to form an identifier (song ID): first convert uppercase letters to lowercase; then keep only letters (`'A'-'Z'`, `'a'-'z'`) and digits (`'0'-'9'`), replacing each contiguous run of other characters with a single underscore (`'_'`), then remove trailing underscores; finally append an underscore followed by the first 8 characters of the lowercase hexadecimal SHA-1 hash of the original name.
 
-对标识符 (song ID) 做处理，合成类型名 (class name)：按下划线切分后，转成 PascalCase；最后在开头拼接 "Midi"。
+Process the identifier (song ID) to form the class name: split on underscores, convert to PascalCase, and prepend "Midi".
 
-对标识符 (song ID) 做处理，合成 include guard：转换成全大写后，在开头拼接 "MIDI_"，在结尾拼接 "_HPP_"。
+Process the identifier (song ID) to form the include guard: convert to uppercase, prepend "MIDI_", and append "_HPP_".
 
-由用户明确输入 MIDI 文件及输出 header 文件的位置。工具需要先检查 MIDI 文件只有一个钢琴音轨。若输出文件路径已有文件，或者文件不存在但所在目录存在，则覆盖或创建；若输出文件路径指向已有目录，则写入目录下默认名称的文件。默认文件名为 `midi_<NAME>_<HASH>.hpp`，其中 `<NAME>` 为小写歌曲名称，`<HASH>` 为小写哈希值。程序不被允许创建目录。
+The user must specify the input MIDI file and output header file paths. The tool must first check that the MIDI file has only one piano track. If a file already exists at the output file path, or if the file does not exist but its directory exists, overwrite or create it; if the output file path points to an existing directory, write a file with the default name into that directory. The default filename is `midi_<NAME>_<HASH>.hpp`, where `<NAME>` is the lowercase song name and `<HASH>` is the lowercase hash. The program is not allowed to create directories.
 
-需要注意的是，一个项目可能需要转换多段旋律。它们均处于独立头文件，会被合并编译。
+Note that a project may need to convert multiple melodies. They are each in a separate header file and are compiled together.
 
-开始维护前，必须无条件确认：
-1. 若仅工作目录可写，同时本机没有 module，则检查：本机是否安装了 uv 或类似工具？若未安装，则要求用户安装。
-2. 是否有示例 MIDI 文件供调试用？若需要但没有，请要求用户提供。
+Before starting maintenance, you must confirm the following without exception:
+1. If only the working directory is writable and the machine has no module, check: is uv or a similar tool installed locally? If not, ask the user to install it.
+2. Is there a sample MIDI file for debugging? If one is needed but missing, ask the user to provide it.
 
-维护时需要注意：
-1. 代码尽可能简洁。工具只给本项目使用，所以需要写得最简单，不需要注重扩展性。
-2. 添加简单的英文注释。
-3. 如遇 package 下载缓慢，请向用户索取代理或镜像源。
-4. 输出结果可能会被母项目编译，请尽可能减少 Flash 占用。
-5. 输出的头文件需参考 [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html)。
-6. 交付前，请先使用 black formatter 格式化一下。
+Maintenance notes:
+1. Keep the code as simple as possible. The tool is only used by this project, so write it as simply as possible; there is no need to focus on extensibility.
+2. Add simple English comments.
+3. If package downloads are slow, ask the user for a proxy or mirror.
+4. The output may be compiled by the parent project, so minimize Flash usage as much as possible.
+5. The output headers must follow the [Google C++ Style Guide](https://google.github.io/styleguide/cppguide.html).
+6. Before delivery, format with the black formatter.
 
 ## README.md
 
-只明确工具行为及输入输出方法即可，无需讲解实现细节、工具用途等内容。
-
-使用简体中文。
+Only specify the tool's behavior and input/output methods; no need to explain implementation details, the tool's purpose, or similar content.
 
 ## Work
 
-如果没有目标文件的写入权限，请将结果写入工作目录下，提交时给出文件路径即可；请勿直接誊写至对话框。
+If you do not have write permission for the target file, write the result in the working directory and provide the file path when submitting; do not copy it directly into the chat.
 
-若无来自用户的直接要求，请勿对 git 及 remote 进行任何形式的更改。
+Unless directly requested by the user, do not make any changes to git or remotes in any form.
