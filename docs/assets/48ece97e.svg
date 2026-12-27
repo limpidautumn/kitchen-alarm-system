@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1000" viewBox="0 0 1152 720" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 720 
+L 1152 720 
+L 1152 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 273.859225 665.633074 
+C 308.972546 672.419768 345.119887 671.792301 379.97651 663.791026 
+C 414.833132 655.78975 447.635421 640.589954 476.273768 619.169179 
+C 504.912115 597.748404 528.759131 570.575921 546.281145 539.39927 
+C 563.80316 508.22262 574.616314 473.724799 578.025182 438.12446 
+C 581.43405 402.524121 577.363953 366.601171 566.076651 332.665919 
+C 554.789349 298.730667 536.532116 267.526542 512.479127 241.060371 
+C 488.426138 214.594199 459.104328 193.445784 426.399468 178.975239 
+C 393.694608 164.504695 358.323173 157.029032 322.56 157.029032 
+L 322.56 413.662695 
+z
+" style="fill: #6b7c93; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 85.248893 511.357505 
+C 101.43948 550.686167 127.155646 585.380063 160.076349 612.307857 
+C 192.997052 639.235651 232.101138 657.562081 273.859225 665.633074 
+L 322.56 413.662695 
+z
+" style="fill: #3b6ea8; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 81.807798 324.785171 
+C 70.752686 354.731353 65.381321 386.478996 65.969975 418.39518 
+C 66.55863 450.311364 73.097035 481.839347 85.248893 511.357505 
+L 322.56 413.662695 
+z
+" style="fill: #4f9d69; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 195.369937 190.76468 
+C 169.35087 205.61168 146.131268 224.900504 126.764825 247.755834 
+C 107.398382 270.611165 92.182544 296.68197 81.807798 324.785171 
+L 322.56 413.662695 
+z
+" style="fill: #d1a72e; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 261.892364 164.302965 
+C 250.255843 167.134056 238.831752 170.776217 227.703876 175.202735 
+C 216.575999 179.629253 205.771606 184.82928 195.369937 190.76468 
+L 322.56 413.662695 
+z
+" style="fill: #e07b39; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 296.435987 158.362141 
+C 290.619449 158.957327 284.824949 159.751117 279.062633 160.742122 
+C 273.300318 161.733127 267.573553 162.920768 261.892364 164.302965 
+L 322.56 413.662695 
+z
+" style="fill: #c94c4c; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 322.56 157.029032 
+C 318.198207 157.029032 313.837123 157.140233 309.480998 157.362526 
+C 305.124873 157.584819 300.775123 157.918132 296.435987 158.362141 
+L 322.56 413.662695 
+z
+" style="fill: #a6adb4; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+  </g>
+  <g id="line2d_1">
+   <path d="M 63.36 136.462695 
+L 1088.64 136.462695 
+" style="fill: none; stroke: #d9e0e7; stroke-width: 1.2; stroke-linecap: square"/>
+  </g>
+  <g id="text_1">
+   <text style="font-weight: 700; font-size: 44px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #1f2933" x="63.36" y="83.094102" transform="rotate(-0 63.36 83.094102)">RAM usage by module</text>
+  </g>
+  <g id="text_2">
+   <text style="font-size: 20px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #52606d" x="63.36" y="112.858789" transform="rotate(-0 63.36 112.858789)">Release (LTO)  ·  2,896 / 4,096 B used (70.70%)</text>
+  </g>
+  <g id="legend_1">
+   <g id="patch_9">
+    <path d="M 619.56 192.838086 
+L 649.56 192.838086 
+L 649.56 165.988086 
+L 619.56 165.988086 
+z
+" style="fill: #6b7c93; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="189.688086" transform="rotate(-0 667.56 189.688086)">Heap/stack reserve — 53.04%</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 619.56 270.245117 
+L 649.56 270.245117 
+L 649.56 243.395117 
+L 619.56 243.395117 
+z
+" style="fill: #3b6ea8; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="267.095117" transform="rotate(-0 667.56 267.095117)">HAL — 15.75%</text>
+   </g>
+   <g id="patch_11">
+    <path d="M 619.56 347.652148 
+L 649.56 347.652148 
+L 649.56 320.802148 
+L 619.56 320.802148 
+z
+" style="fill: #4f9d69; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="344.502148" transform="rotate(-0 667.56 344.502148)">UI — 11.84%</text>
+   </g>
+   <g id="patch_12">
+    <path d="M 619.56 425.05918 
+L 649.56 425.05918 
+L 649.56 398.20918 
+L 619.56 398.20918 
+z
+" style="fill: #d1a72e; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="421.90918" transform="rotate(-0 667.56 421.90918)">Display/I2C — 11.12%</text>
+   </g>
+   <g id="patch_13">
+    <path d="M 619.56 502.466211 
+L 649.56 502.466211 
+L 649.56 475.616211 
+L 619.56 475.616211 
+z
+" style="fill: #e07b39; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="499.316211" transform="rotate(-0 667.56 499.316211)">u8g2 — 4.45%</text>
+   </g>
+   <g id="patch_14">
+    <path d="M 619.56 579.873242 
+L 649.56 579.873242 
+L 649.56 553.023242 
+L 619.56 553.023242 
+z
+" style="fill: #c94c4c; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="576.723242" transform="rotate(-0 667.56 576.723242)">Devices/music — 2.18%</text>
+   </g>
+   <g id="patch_15">
+    <path d="M 619.56 657.280273 
+L 649.56 657.280273 
+L 649.56 630.430273 
+L 619.56 630.430273 
+z
+" style="fill: #a6adb4; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_9">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="654.130273" transform="rotate(-0 667.56 654.130273)">Other — 1.62%</text>
+   </g>
+  </g>
+ </g>
+</svg>

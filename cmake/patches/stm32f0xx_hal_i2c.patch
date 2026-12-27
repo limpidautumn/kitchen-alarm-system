@@ -1,0 +1,119 @@
+diff --git a/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c b/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
+index e5ce5d9..6324fee 100644
+--- a/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
++++ b/Drivers/STM32F0xx_HAL_Driver/Src/stm32f0xx_hal_i2c.c
+@@ -1974,6 +1974,11 @@ HAL_StatusTypeDef HAL_I2C_Master_Transmit_DMA(I2C_HandleTypeDef *hi2c, uint16_t
+   HAL_StatusTypeDef dmaxferstatus;
+   uint32_t sizetoxfer = 0U;
+ 
++  if (Size > MAX_NBYTE_SIZE)
++  {
++    return HAL_ERROR;
++  }
++
+   if (hi2c->State == HAL_I2C_STATE_READY)
+   {
+     if (__HAL_I2C_GET_FLAG(hi2c, I2C_FLAG_BUSY) == SET)
+@@ -2092,7 +2097,7 @@ HAL_StatusTypeDef HAL_I2C_Master_Transmit_DMA(I2C_HandleTypeDef *hi2c, uint16_t
+     else
+     {
+       /* Update Transfer ISR function pointer */
+-      hi2c->XferISR = I2C_Master_ISR_IT;
++      hi2c->XferISR = I2C_Master_ISR_DMA;
+ 
+       /* Send Slave Address */
+       /* Set NBYTES to write and generate START condition */
+@@ -5420,8 +5425,7 @@ static HAL_StatusTypeDef I2C_Master_ISR_DMA(struct __I2C_HandleTypeDef *hi2c, ui
+     /* Flush TX register */
+     I2C_Flush_TXDR(hi2c);
+   }
+-  else if ((I2C_CHECK_FLAG(ITFlags, I2C_FLAG_TCR) != RESET) && \
+-           (I2C_CHECK_IT_SOURCE(ITSources, I2C_IT_TCI) != RESET))
++  else if (0)
+   {
+     /* Disable TC interrupt */
+     __HAL_I2C_DISABLE_IT(hi2c, I2C_IT_TCI);
+@@ -5490,8 +5494,7 @@ static HAL_StatusTypeDef I2C_Master_ISR_DMA(struct __I2C_HandleTypeDef *hi2c, ui
+       }
+     }
+   }
+-  else if ((I2C_CHECK_FLAG(ITFlags, I2C_FLAG_TC) != RESET) && \
+-           (I2C_CHECK_IT_SOURCE(ITSources, I2C_IT_TCI) != RESET))
++  else if (0)
+   {
+     if (hi2c->XferCount == 0U)
+     {
+@@ -6588,8 +6591,6 @@ static void I2C_ITError(I2C_HandleTypeDef *hi2c, uint32_t ErrorCode)
+   */
+ static void I2C_ITError(I2C_HandleTypeDef *hi2c, uint32_t ErrorCode)
+ {
+-  HAL_I2C_StateTypeDef tmpstate = hi2c->State;
+-
+   uint32_t tmppreviousstate;
+ 
+   /* Reset handle parameters */
+@@ -6601,9 +6602,7 @@ static void I2C_ITError(I2C_HandleTypeDef *hi2c, uint32_t ErrorCode)
+   hi2c->ErrorCode |= ErrorCode;
+ 
+   /* Disable Interrupts */
+-  if ((tmpstate == HAL_I2C_STATE_LISTEN)         ||
+-      (tmpstate == HAL_I2C_STATE_BUSY_TX_LISTEN) ||
+-      (tmpstate == HAL_I2C_STATE_BUSY_RX_LISTEN))
++  if (0)
+   {
+     /* Disable all interrupts, except interrupts related to LISTEN state */
+     I2C_Disable_IRQ(hi2c, I2C_XFER_RX_IT | I2C_XFER_TX_IT);
+@@ -6677,8 +6676,7 @@ static void I2C_ITError(I2C_HandleTypeDef *hi2c, uint32_t ErrorCode)
+     }
+   }
+   /* Abort DMA RX transfer if any */
+-  else if ((hi2c->hdmarx != NULL) && ((tmppreviousstate == I2C_STATE_MASTER_BUSY_RX) || \
+-                                      (tmppreviousstate == I2C_STATE_SLAVE_BUSY_RX)))
++  else if (0)
+   {
+     if ((hi2c->Instance->CR1 & I2C_CR1_RXDMAEN) == I2C_CR1_RXDMAEN)
+     {
+@@ -6785,7 +6783,7 @@ static void I2C_DMAMasterTransmitCplt(DMA_HandleTypeDef *hdma)
+   hi2c->Instance->CR1 &= ~I2C_CR1_TXDMAEN;
+ 
+   /* If last transfer, enable STOP interrupt */
+-  if (hi2c->XferCount == 0U)
++  if (1)
+   {
+     /* Enable STOP interrupt */
+     I2C_Enable_IRQ(hi2c, I2C_XFER_CPLT_IT);
+@@ -7361,9 +7359,7 @@ static void I2C_Enable_IRQ(I2C_HandleTypeDef *hi2c, uint16_t InterruptRequest)
+ {
+   uint32_t tmpisr = 0U;
+ 
+-  if ((hi2c->XferISR != I2C_Master_ISR_DMA) && \
+-      (hi2c->XferISR != I2C_Slave_ISR_DMA) && \
+-      (hi2c->XferISR != I2C_Mem_ISR_DMA))
++  if (hi2c->XferISR != I2C_Master_ISR_DMA)
+   {
+     if ((InterruptRequest & I2C_XFER_LISTEN_IT) == I2C_XFER_LISTEN_IT)
+     {
+@@ -7406,8 +7402,8 @@ static void I2C_Enable_IRQ(I2C_HandleTypeDef *hi2c, uint16_t InterruptRequest)
+ 
+     if ((InterruptRequest & I2C_XFER_TX_IT) == I2C_XFER_TX_IT)
+     {
+-      /* Enable ERR, TC, STOP, NACK and TXI interrupts */
+-      tmpisr |= I2C_IT_ERRI | I2C_IT_TCI | I2C_IT_STOPI | I2C_IT_NACKI | I2C_IT_TXI;
++      /* Enable ERR, STOP and NACK interrupts */
++      tmpisr |= I2C_IT_ERRI | I2C_IT_STOPI | I2C_IT_NACKI;
+     }
+ 
+     if ((InterruptRequest & I2C_XFER_RX_IT) == I2C_XFER_RX_IT)
+@@ -7425,10 +7421,10 @@ static void I2C_Enable_IRQ(I2C_HandleTypeDef *hi2c, uint16_t InterruptRequest)
+     if (InterruptRequest == I2C_XFER_CPLT_IT)
+     {
+       /* Enable STOP interrupts */
+-      tmpisr |= (I2C_IT_STOPI | I2C_IT_TCI);
++      tmpisr |= I2C_IT_STOPI;
+     }
+ 
+-    if (InterruptRequest == I2C_XFER_RELOAD_IT)
++    if (0)
+     {
+       /* Enable TC interrupts */
+       tmpisr |= I2C_IT_TCI;

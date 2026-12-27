@@ -49,8 +49,6 @@ extern "C" {
 
 /* USER CODE END EM */
 
-void HAL_TIM_MspPostInit(TIM_HandleTypeDef *htim);
-
 /* Exported functions prototypes ---------------------------------------------*/
 void Error_Handler(void);
 
@@ -61,14 +59,18 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define KEY_1_Pin GPIO_PIN_0
 #define KEY_1_GPIO_Port GPIOA
-#define SENSOR_SMOKE_IN_Pin GPIO_PIN_1
-#define SENSOR_SMOKE_IN_GPIO_Port GPIOA
-#define SENSOR_WATER_IN_Pin GPIO_PIN_2
+#define KEY_1_EXTI_IRQn EXTI0_1_IRQn
+#define SENSOR_WATER_IN_Pin GPIO_PIN_1
 #define SENSOR_WATER_IN_GPIO_Port GPIOA
+#define SENSOR_WATER_IN_EXTI_IRQn EXTI0_1_IRQn
+#define SENSOR_SMOKE_IN_Pin GPIO_PIN_2
+#define SENSOR_SMOKE_IN_GPIO_Port GPIOA
+#define SENSOR_SMOKE_IN_EXTI_IRQn EXTI2_3_IRQn
 #define ALARM_TRIG_Pin GPIO_PIN_3
 #define ALARM_TRIG_GPIO_Port GPIOA
 #define KEY_2_Pin GPIO_PIN_4
 #define KEY_2_GPIO_Port GPIOA
+#define KEY_2_EXTI_IRQn EXTI4_15_IRQn
 #define LED_1_Pin GPIO_PIN_5
 #define LED_1_GPIO_Port GPIOA
 #define ENC_B_Pin GPIO_PIN_6

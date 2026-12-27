@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1000" viewBox="0 0 1152 720" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 720 
+L 1152 720 
+L 1152 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 523.299279 573.572463 
+C 553.38507 535.800073 572.207409 490.292045 577.592779 442.303441 
+C 582.978149 394.314837 574.710958 345.766773 553.745863 302.265357 
+C 532.780769 258.763942 499.957061 222.050657 459.065073 196.364987 
+C 418.173086 170.679317 370.849837 157.049528 322.56 157.049528 
+L 322.56 413.683192 
+z
+" style="fill: #c94c4c; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 97.667016 537.311598 
+C 118.026606 574.347819 147.223304 605.787524 182.654117 628.82775 
+C 218.08493 651.867976 258.66468 665.803044 300.775534 669.390591 
+C 342.886388 672.978139 385.238571 666.108286 424.05623 649.393506 
+C 462.873889 632.678727 496.968114 606.630961 523.299279 573.572463 
+L 322.56 413.683192 
+z
+" style="fill: #4f9d69; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 107.239104 274.048852 
+C 82.00193 312.965431 67.781164 358.005575 66.095805 404.358295 
+C 64.410445 450.711016 75.322716 496.664983 97.667016 537.311598 
+L 322.56 413.683192 
+z
+" style="fill: #d1a72e; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 208.844203 183.618951 
+C 188.244896 193.800745 169.106061 206.703178 151.941484 221.979882 
+C 134.776907 237.256585 119.741571 254.769623 107.239104 274.048852 
+L 322.56 413.683192 
+z
+" style="fill: #3b6ea8; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 287.335836 159.478362 
+C 273.712856 161.366045 260.263636 164.345771 247.118168 168.388742 
+C 233.972701 172.431712 221.173475 177.524858 208.844203 183.618951 
+L 322.56 413.683192 
+z
+" style="fill: #e07b39; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 322.56 157.049528 
+C 316.670134 157.049528 310.782013 157.252291 304.906099 157.657457 
+C 299.030185 158.062622 293.16996 158.66995 287.335836 159.478362 
+L 322.56 413.683192 
+z
+" style="fill: #8a6fbf; stroke: #ffffff; stroke-width: 2; stroke-linejoin: miter"/>
+   </g>
+  </g>
+  <g id="line2d_1">
+   <path d="M 63.36 136.483192 
+L 1088.64 136.483192 
+" style="fill: none; stroke: #d9e0e7; stroke-width: 1.2; stroke-linecap: square"/>
+  </g>
+  <g id="text_1">
+   <text style="font-weight: 700; font-size: 44px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #1f2933" x="63.36" y="83.114598" transform="rotate(-0 63.36 83.114598)">Handwritten content by module</text>
+  </g>
+  <g id="text_2">
+   <text style="font-size: 20px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #52606d" x="63.36" y="112.879285" transform="rotate(-0 63.36 112.879285)">Byte shares · 42 files · 3,591 lines · 109,565 B</text>
+  </g>
+  <g id="legend_1">
+   <g id="patch_8">
+    <path d="M 619.56 192.899575 
+L 649.56 192.899575 
+L 649.56 166.049575 
+L 619.56 166.049575 
+z
+" style="fill: #c94c4c; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="189.749575" transform="rotate(-0 667.56 189.749575)">Devices/music — 35.70%</text>
+   </g>
+   <g id="patch_9">
+    <path d="M 619.56 285.771616 
+L 649.56 285.771616 
+L 649.56 258.921616 
+L 619.56 258.921616 
+z
+" style="fill: #4f9d69; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="282.621616" transform="rotate(-0 667.56 282.621616)">UI — 31.30%</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 619.56 378.643656 
+L 649.56 378.643656 
+L 649.56 351.793656 
+L 619.56 351.793656 
+z
+" style="fill: #d1a72e; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="375.493656" transform="rotate(-0 667.56 375.493656)">Display/I2C — 17.16%</text>
+   </g>
+   <g id="patch_11">
+    <path d="M 619.56 471.515696 
+L 649.56 471.515696 
+L 649.56 444.665696 
+L 619.56 444.665696 
+z
+" style="fill: #3b6ea8; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="468.365696" transform="rotate(-0 667.56 468.365696)">Tools — 8.54%</text>
+   </g>
+   <g id="patch_12">
+    <path d="M 619.56 564.387737 
+L 649.56 564.387737 
+L 649.56 537.537737 
+L 619.56 537.537737 
+z
+" style="fill: #e07b39; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="561.237737" transform="rotate(-0 667.56 561.237737)">Driver patches — 5.11%</text>
+   </g>
+   <g id="patch_13">
+    <path d="M 619.56 657.259777 
+L 649.56 657.259777 
+L 649.56 630.409777 
+L 619.56 630.409777 
+z
+" style="fill: #8a6fbf; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 30px; font-family: 'DejaVu Sans'; text-anchor: start" x="667.56" y="654.109777" transform="rotate(-0 667.56 654.109777)">Board/app init — 2.19%</text>
+   </g>
+  </g>
+ </g>
+</svg>

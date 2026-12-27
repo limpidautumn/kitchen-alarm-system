@@ -1,0 +1,43 @@
+module,type,path,lines,bytes
+Devices & music,C++ source,Core/Src/devices.cpp,154,4019
+Devices & music,C++ header,Core/Inc/devices.hpp,85,2244
+Devices & music,C++ header,Core/Inc/input.hpp,251,8573
+Devices & music,C++ header,Core/Inc/music_player.hpp,220,7413
+Devices & music,C++ header,Core/Inc/output.hpp,68,2088
+Devices & music,C++ header,Core/Inc/pending.hpp,153,4431
+Devices & music,C++ header,Core/Inc/pwm.hpp,69,1973
+Devices & music,C++ header,Core/Inc/pwm_config_calc.hpp,47,1541
+Devices & music,C++ header,Core/Inc/serial_tick.hpp,42,1221
+Devices & music,C++ header,Core/Inc/smooth.hpp,80,2784
+Devices & music,C++ header,Core/Inc/tim_channel.hpp,8,152
+Devices & music,C++ header,Core/Inc/time_base.hpp,35,807
+Devices & music,C++ header,Core/Inc/timeout_checker.hpp,48,1874
+UI,C++ source,Core/Src/ui.cpp,1016,27992
+UI,C++ header,Core/Inc/font.hpp,6,92
+UI,C++ header,Core/Inc/ui.hpp,24,497
+UI,C++ header,Core/Inc/xbm.hpp,66,2175
+UI,XBM icon,Core/Bitmap/icon_back.xbm,6,259
+UI,XBM icon,Core/Bitmap/icon_disabled.xbm,6,282
+UI,XBM icon,Core/Bitmap/icon_forward.xbm,6,296
+UI,XBM icon,Core/Bitmap/icon_info.xbm,6,259
+UI,XBM icon,Core/Bitmap/icon_pause.xbm,6,263
+UI,XBM icon,Core/Bitmap/icon_reset.xbm,6,263
+UI,XBM icon,Core/Bitmap/icon_settings.xbm,6,275
+UI,XBM icon,Core/Bitmap/icon_smoke_ng.xbm,6,280
+UI,XBM icon,Core/Bitmap/icon_smoke_ok.xbm,6,275
+UI,XBM icon,Core/Bitmap/icon_start.xbm,6,263
+UI,XBM icon,Core/Bitmap/icon_timer.xbm,6,263
+UI,XBM icon,Core/Bitmap/icon_water_ng.xbm,6,280
+UI,XBM icon,Core/Bitmap/icon_water_ok.xbm,6,275
+Display & I2C,C++ source,Core/Src/i2c1.cpp,27,561
+Display & I2C,C++ header,Core/Inc/i2c1.hpp,16,219
+Display & I2C,C++ header,Core/Inc/i2c_bus.hpp,337,11738
+Display & I2C,C++ header,Core/Inc/ssd1306.hpp,191,6279
+Tools,Python tool,tools/midi2hpp/midi2hpp.py,287,9354
+Driver patches,Driver patch,cmake/patches/stm32f0xx_hal_i2c.patch,119,4448
+Driver patches,Driver patch,cmake/patches/stm32f0xx_hal_tim.patch,24,1156
+Board & app init,C++ source,Core/Src/main.cpp,40,572
+Board & app init,C++ header,Core/Inc/error.hpp,31,567
+Board & app init,C++ header,Core/Inc/interrupt_guard.hpp,25,529
+Board & app init,C++ header,Core/Inc/iwdg.hpp,29,570
+Board & app init,C++ header,Core/Inc/main.hpp,15,163
